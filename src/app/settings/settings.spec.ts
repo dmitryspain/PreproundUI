@@ -102,7 +102,7 @@ describe('Settings', () => {
     ]);
   });
 
-  it('marks Aurora and «Малиновий» as checked when nothing is saved (PRP-034)', async () => {
+  it('marks Aurora and «Лайм» as checked when nothing is saved (PRP-034)', async () => {
     const page = await render();
 
     expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual([
@@ -111,7 +111,7 @@ describe('Settings', () => {
       'false',
       'false',
     ]);
-    expect(pressed(page)).toEqual(['Малиновий']);
+    expect(pressed(page)).toEqual(['Лайм']);
   });
 
   it('picks Terminal on click and moves the check to it', async () => {
@@ -128,7 +128,7 @@ describe('Settings', () => {
       'true',
       'false',
     ]);
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: 350 });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: 120 });
   });
 
   it('passes the click point to the theme switch', async () => {

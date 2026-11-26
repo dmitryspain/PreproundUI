@@ -136,12 +136,12 @@ describe('PrefsService', () => {
   });
 
   describe('start', () => {
-    it('defaults to Aurora with the raspberry accent when nothing is saved (PRP-034)', () => {
+    it('defaults to Aurora with the lime accent when nothing is saved (PRP-034)', () => {
       const prefs = create();
 
       expect(prefs.theme()).toBe('aurora');
-      expect(prefs.accent()).toBe(350);
-      expect(accentOnHtml()).toBe('350');
+      expect(prefs.accent()).toBe(120);
+      expect(accentOnHtml()).toBe('120');
     });
 
     it('resolves auto to Aurora on a dark system', () => {
@@ -213,11 +213,11 @@ describe('PrefsService', () => {
   });
 
   describe('reading saved prefs', () => {
-    it('falls back to Aurora and the raspberry accent for an unknown theme and a non-numeric accent', () => {
+    it('falls back to Aurora and the lime accent for an unknown theme and a non-numeric accent', () => {
       const prefs = create('{"theme":"brutal","accent":"x"}');
 
       expect(prefs.theme()).toBe('aurora');
-      expect(prefs.accent()).toBe(350);
+      expect(prefs.accent()).toBe(120);
     });
 
     it.each([
@@ -227,8 +227,8 @@ describe('PrefsService', () => {
     ])('replaces an accent that is %s with the default one', (_case, saved) => {
       const prefs = create(saved);
 
-      expect(prefs.accent()).toBe(350);
-      expect(accentOnHtml()).toBe('350');
+      expect(prefs.accent()).toBe(120);
+      expect(accentOnHtml()).toBe('120');
     });
 
     it.each([
@@ -240,13 +240,13 @@ describe('PrefsService', () => {
       const prefs = create(saved);
 
       expect(prefs.theme()).toBe('aurora');
-      expect(prefs.accent()).toBe(350);
+      expect(prefs.accent()).toBe(120);
       expect(storage.writes).toEqual([]);
     });
 
     // PRP-034: only a missing or broken field gets the new default; a saved choice is the user's.
     it.each([
-      ['a saved auto without an accent', '{"theme":"auto"}', 'auto', 350, '350'],
+      ['a saved auto without an accent', '{"theme":"auto"}', 'auto', 120, '120'],
       ['a saved null accent without a theme', '{"accent":null}', 'aurora', null, ''],
       ['a saved auto with a null accent', '{"theme":"auto","accent":null}', 'auto', null, ''],
       [
@@ -275,7 +275,7 @@ describe('PrefsService', () => {
 
       expect(prefs.theme()).toBe('terminal');
       expect(root.getAttribute('data-theme')).toBe('terminal');
-      expect(storage.stored()).toEqual({ theme: 'terminal', accent: 350 });
+      expect(storage.stored()).toEqual({ theme: 'terminal', accent: 120 });
     });
 
     it('sets, saves and removes the accent on <html>', () => {
@@ -575,10 +575,10 @@ describe('PrefsService', () => {
         const prefs = start({ browser: ['en-GB'] });
 
         prefs.setLanguage('en');
-        expect(storage.stored()).toEqual({ theme: 'aurora', accent: 350, language: 'en' });
+        expect(storage.stored()).toEqual({ theme: 'aurora', accent: 120, language: 'en' });
 
         prefs.setTheme('daylight');
-        expect(storage.stored()).toEqual({ theme: 'daylight', accent: 350, language: 'en' });
+        expect(storage.stored()).toEqual({ theme: 'daylight', accent: 120, language: 'en' });
       });
 
       it('a theme change without a picked language does not save the browser language', () => {

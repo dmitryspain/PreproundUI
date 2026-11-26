@@ -194,7 +194,7 @@ describe('Language switch', () => {
     expect(root.lang).toBe('en');
     expect(headerSwitch(page)?.textContent?.trim()).toBe('UA');
     expect(headerSwitch(page)?.getAttribute('lang')).toBe('uk');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 350, language: 'en' });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 120, language: 'en' });
 
     headerSwitch(page)!.click();
     await fixture.whenStable();
@@ -272,7 +272,7 @@ describe('Language switch', () => {
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Settings');
     expect(page.querySelector('#language-title')?.textContent?.trim()).toBe('Language');
     expect(root.lang).toBe('en');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 350, language: 'en' });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 120, language: 'en' });
   });
 
   it('with a single language there is no switch in the header and no language section on /settings', async () => {
