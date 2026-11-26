@@ -91,8 +91,8 @@ const FIELD: Field = {
   ],
   directions: [],
   topics: [
-    { id: 'topic-a', title: 'Тема А', description: '', questionCounts: {} },
-    { id: 'topic-b', title: 'Тема Б', description: '', questionCounts: {} },
+    { id: 'topic-a', title: 'Тема А', description: '', questionCounts: {}, icon: null },
+    { id: 'topic-b', title: 'Тема Б', description: '', questionCounts: {}, icon: null },
   ],
 };
 

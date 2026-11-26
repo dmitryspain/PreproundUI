@@ -42,6 +42,10 @@ export interface Stack {
   title: string;
   /** Default topics of the stack, in file order. */
   topicIds: string[];
+  /** Logo slug: the file `tech/<icon>.svg`; `null` when the stack has none or the slug is malformed. */
+  icon: string | null;
+  /** One to three characters for the stack's cell on the start page; `null` when the content gives none. */
+  symbol: string | null;
 }
 
 export interface Topic {
@@ -50,6 +54,8 @@ export interface Topic {
   description: string;
   /** Active questions by level id; a level without questions is absent. */
   questionCounts: Record<string, number>;
+  /** Logo slug: the file `tech/<icon>.svg`; `null` when the topic has none or the slug is malformed. */
+  icon: string | null;
 }
 
 /** Body of `POST /api/tests` (spec 5.2). */

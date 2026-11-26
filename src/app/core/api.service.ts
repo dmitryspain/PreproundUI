@@ -36,13 +36,20 @@ interface FieldDto {
   directions: {
     id: string;
     title: string;
-    stacks: { id: string; title: string; topicIds: string[] }[];
+    stacks: {
+      id: string;
+      title: string;
+      topicIds: string[];
+      icon?: string | null;
+      symbol?: string | null;
+    }[];
   }[];
   topics: {
     id: string;
     title: string;
     description: string | null;
     questionCounts: Record<string, number> | null;
+    icon?: string | null;
   }[];
 }
 
@@ -160,6 +167,8 @@ function toField(dto: FieldDto): Field {
         id: stack.id,
         title: stack.title,
         topicIds: [...stack.topicIds],
+        icon: iconSlug(stack.icon),
+        symbol: stack.symbol?.trim() || null,
       })),
     })),
     topics: dto.topics.map((topic) => ({
@@ -167,8 +176,17 @@ function toField(dto: FieldDto): Field {
       title: topic.title,
       description: topic.description ?? '',
       questionCounts: { ...topic.questionCounts },
+      icon: iconSlug(topic.icon),
     })),
   };
+}
+
+/**
+ * The slug becomes part of a CSS `url()`, so only the shape the content validator allows (rule 13) gets through:
+ * anything else, or an older API without the field, is no icon.
+ */
+function iconSlug(icon: string | null | undefined): string | null {
+  return typeof icon === 'string' && /^[a-z0-9]+$/.test(icon) ? icon : null;
 }
 
 function toQuestion(dto: QuestionDto): Question {

@@ -143,16 +143,71 @@ describe('ApiService.getCatalog and createTest', () => {
             {
               id: 'backend',
               title: 'Backend',
-              stacks: [{ id: 'dotnet', title: '.NET (C#)', topicIds: ['zeta', 'alpha'] }],
+              stacks: [
+                {
+                  id: 'dotnet',
+                  title: '.NET (C#)',
+                  topicIds: ['zeta', 'alpha'],
+                  icon: null,
+                  symbol: null,
+                },
+              ],
             },
           ],
           topics: [
-            { id: 'zeta', title: 'Zeta', description: 'Z', questionCounts: { junior: 4 } },
-            { id: 'alpha', title: 'Alpha', description: '', questionCounts: {} },
+            {
+              id: 'zeta',
+              title: 'Zeta',
+              description: 'Z',
+              questionCounts: { junior: 4 },
+              icon: null,
+            },
+            { id: 'alpha', title: 'Alpha', description: '', questionCounts: {}, icon: null },
           ],
         },
       ],
     });
+  });
+
+  it('maps icon and symbol of spec 5.1, keeping a valid slug and turning a malformed one or a blank symbol into null', async () => {
+    const catalog = firstValueFrom(api.getCatalog());
+
+    http.expectOne(`${baseUrl}/catalog?lang=uk`).flush({
+      fields: [
+        {
+          id: 'it',
+          title: 'IT',
+          levels: [],
+          directions: [
+            {
+              id: 'd',
+              title: 'D',
+              stacks: [
+                { id: 's1', title: 'S1', topicIds: [], icon: 'dotnet', symbol: 'Nt' },
+                { id: 's2', title: 'S2', topicIds: [], icon: null, symbol: null },
+                // Goes into a CSS url(): anything but a slug must not get there.
+                { id: 's3', title: 'S3', topicIds: [], icon: 'x);background:red', symbol: '  ' },
+                { id: 's4', title: 'S4', topicIds: [], icon: '../evil', symbol: ' Go ' },
+              ],
+            },
+          ],
+          topics: [
+            { id: 't1', title: 'T1', description: '', questionCounts: {}, icon: 'postgresql' },
+            { id: 't2', title: 'T2', description: '', questionCounts: {}, icon: null },
+            { id: 't3', title: 'T3', description: '', questionCounts: {}, icon: 'Redis' },
+          ],
+        },
+      ],
+    });
+
+    const field = (await catalog).fields[0];
+    expect(field.directions[0].stacks.map((stack) => [stack.icon, stack.symbol])).toEqual([
+      ['dotnet', 'Nt'],
+      [null, null],
+      [null, null],
+      [null, 'Go'],
+    ]);
+    expect(field.topics.map((topic) => topic.icon)).toEqual(['postgresql', null, null]);
   });
 
   it('posts exactly the spec 5.2 body to {API_BASE_URL}/tests and maps the questions', async () => {

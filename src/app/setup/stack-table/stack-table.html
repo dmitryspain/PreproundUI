@@ -1,0 +1,111 @@
+<div class="table" role="group" [attr.aria-label]="'setup.table.label' | t">
+  @for (group of groups(); track group.id) {
+    <div class="group">
+      <span class="group-title">{{ group.title }} · {{ group.cells.length }}</span>
+      <div class="cells">
+        @for (cell of group.cells; track cell.stack.id) {
+          @let on = cell.stack.id === selected()?.stack?.id;
+          <button
+            type="button"
+            class="cell"
+            [class.on]="on"
+            [attr.aria-pressed]="on"
+            [attr.aria-label]="cell.stack.title"
+            (mouseenter)="select(cell)"
+            (focus)="select(cell)"
+            (click)="select(cell)"
+          >
+            <span class="cell-row" aria-hidden="true">
+              <span>{{ cell.number }}</span><span>{{ cell.questions }}</span>
+            </span>
+            <span class="cell-symbol" aria-hidden="true">{{ cell.symbol }}</span>
+            <span class="cell-row" aria-hidden="true">
+              <span class="cell-name">{{ cell.stack.title }}</span>
+              @if (cell.stack.icon; as icon) {
+                <span class="logo" [style.mask-image]="iconMask(icon)"></span>
+              }
+            </span>
+          </button>
+        }
+        @for (place of group.places; track $index) {
+          <span class="place" [class.wide-only]="!place.narrow" aria-hidden="true"></span>
+        }
+      </div>
+    </div>
+  }
+  <p class="legend">{{ 'setup.table.legend' | t }}</p>
+</div>
+
+<aside class="panel" aria-live="polite">
+  @if (selected(); as cell) {
+    <div class="panel-head">
+      <div class="panel-name">
+        <span class="panel-meta">{{ cell.number }} / {{ cell.directionTitle }}</span>
+        <span class="panel-title">{{ cell.stack.title }}</span>
+      </div>
+      <span class="panel-symbol" aria-hidden="true">{{ cell.symbol }}</span>
+    </div>
+
+    <p class="panel-stats">
+      <span>
+        @for (part of 'setup.table.topics' | rich: { n: cell.topics.length }; track $index) {
+          @if (part.bold) {
+            <b>{{ part.text }}</b>
+          } @else {
+            {{ part.text }}
+          }
+        }
+      </span>
+      <span>
+        @for (part of 'setup.table.questions' | rich: { n: cell.questions }; track $index) {
+          @if (part.bold) {
+            <b>{{ part.text }}</b>
+          } @else {
+            {{ part.text }}
+          }
+        }
+      </span>
+      @if (cell.levels.length > 0) {
+        <span>
+          @for (
+            part of 'setup.table.levels' | rich: { levels: cell.levels.join(' · ') };
+            track $index
+          ) {
+            @if (part.bold) {
+              <b>{{ part.text }}</b>
+            } @else {
+              {{ part.text }}
+            }
+          }
+        </span>
+      }
+    </p>
+
+    <!-- Tracked by the line object, which is the cell's own: another stack renders the list anew, so it fades in. -->
+    <ul class="panel-topics">
+      @for (line of cell.topics; track line; let index = $index) {
+        <li
+          class="panel-topic"
+          [class.soon]="line.questions === 0"
+          [style.animation-delay.ms]="index * 30"
+        >
+          <span class="topic-mark" aria-hidden="true">
+            @if (line.topic.icon; as icon) {
+              <span class="logo" [style.mask-image]="iconMask(icon)"></span>
+            } @else {
+              <span class="marker"></span>
+            }
+          </span>
+          <span class="topic-title">{{ line.topic.title }}</span>
+          <span class="topic-count">{{
+            line.questions > 0 ? line.questions : ('setup.table.soon' | t)
+          }}</span>
+        </li>
+      }
+    </ul>
+
+    <button type="button" class="cta" (click)="pick(cell)">
+      {{ 'setup.table.takeTest' | t: { stack: cell.stack.title } }}<span aria-hidden="true">→</span>
+    </button>
+  }
+</aside>

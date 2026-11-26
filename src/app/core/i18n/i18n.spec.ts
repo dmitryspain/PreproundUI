@@ -46,12 +46,20 @@ const FIELD: Field = {
     {
       id: 'backend',
       title: 'Backend',
-      stacks: [{ id: 'dotnet', title: '.NET (C#)', topicIds: ['csharp', 'sql', 'azure'] }],
+      stacks: [
+        {
+          id: 'dotnet',
+          title: '.NET (C#)',
+          topicIds: ['csharp', 'sql', 'azure'],
+          icon: null,
+          symbol: null,
+        },
+      ],
     },
     {
       id: 'frontend',
       title: 'Frontend',
-      stacks: [{ id: 'react', title: 'React', topicIds: ['javascript'] }],
+      stacks: [{ id: 'react', title: 'React', topicIds: ['javascript'], icon: null, symbol: null }],
     },
   ],
   topics: [
@@ -60,10 +68,17 @@ const FIELD: Field = {
       title: 'C#',
       description: 'The language',
       questionCounts: { junior: 4, middle: 4 },
+      icon: null,
     },
-    { id: 'sql', title: 'SQL', description: 'Queries', questionCounts: { junior: 2 } },
-    { id: 'azure', title: 'Azure', description: 'Cloud', questionCounts: {} },
-    { id: 'javascript', title: 'JavaScript', description: '', questionCounts: { junior: 4 } },
+    { id: 'sql', title: 'SQL', description: 'Queries', questionCounts: { junior: 2 }, icon: null },
+    { id: 'azure', title: 'Azure', description: 'Cloud', questionCounts: {}, icon: null },
+    {
+      id: 'javascript',
+      title: 'JavaScript',
+      description: '',
+      questionCounts: { junior: 4 },
+      icon: null,
+    },
   ],
 };
 

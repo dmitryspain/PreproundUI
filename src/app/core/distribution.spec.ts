@@ -4,7 +4,7 @@ import { Topic, TopicShare } from './models';
 const maxima = (...max: number[]) => max.map((value) => ({ max: value }));
 
 function topic(questionCounts: Record<string, number>): Topic {
-  return { id: 't', title: 'T', description: '', questionCounts };
+  return { id: 't', title: 'T', description: '', questionCounts, icon: null };
 }
 
 describe('maxFor', () => {

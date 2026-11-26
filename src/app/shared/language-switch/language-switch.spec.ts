@@ -37,10 +37,14 @@ const FIELD: Field = {
     {
       id: 'backend',
       title: 'Backend',
-      stacks: [{ id: 'dotnet', title: '.NET (C#)', topicIds: ['csharp'] }],
+      stacks: [
+        { id: 'dotnet', title: '.NET (C#)', topicIds: ['csharp'], icon: null, symbol: null },
+      ],
     },
   ],
-  topics: [{ id: 'csharp', title: 'C#', description: '', questionCounts: { junior: 12 } }],
+  topics: [
+    { id: 'csharp', title: 'C#', description: '', questionCounts: { junior: 12 }, icon: null },
+  ],
 };
 
 const TEST: Test = {

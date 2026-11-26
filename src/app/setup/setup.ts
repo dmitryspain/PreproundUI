@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Observable, Subject, catchError, map, merge, of, switchMap, takeWhile, timer } from 'rxjs';
@@ -18,8 +27,10 @@ import {
 import { I18n } from '../core/i18n/i18n.service';
 import { LanguageId } from '../core/i18n/languages';
 import { RichPipe, TPipe, TpPipe } from '../core/i18n/pipes';
+import { MEDIA } from '../core/media';
 import { Catalog, Level, TestSetup, Topic } from '../core/models';
 import { TestSessionService } from '../core/test-session.service';
+import { StackPick, StackTable } from './stack-table/stack-table';
 
 /** A topic picked for the test; `max` follows the selected levels, 0 makes the topic inactive. */
 interface TopicRow {
@@ -34,7 +45,7 @@ type CatalogEvent =
 
 /** Start page: the user builds a test from the catalog (spec 3.1). */
 @Component({
-  imports: [TPipe, TpPipe, RichPipe],
+  imports: [TPipe, TpPipe, RichPipe, StackTable],
   selector: 'app-setup',
   styleUrl: './setup.scss',
   templateUrl: './setup.html',
@@ -44,6 +55,10 @@ export class Setup {
   private readonly session = inject(TestSessionService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
+  private readonly media = inject(MEDIA);
+
+  /** The form's first step: "Take a test" in the stack table scrolls to it. */
+  private readonly stackStep = viewChild<ElementRef<HTMLElement>>('stackStep');
 
   /** One per catalog request; a new one drops the answer to the previous, so the last language chosen wins. */
   private readonly catalogRequests = new Subject<void>();
@@ -84,7 +99,7 @@ export class Setup {
     () => this.catalog()?.fields.find((field) => field.id === this.fieldId()) ?? null,
   );
   protected readonly levels = computed(() => byRank(this.field()?.levels ?? []));
-  /** Numbers for the hero: what the catalog holds in the language on screen. */
+  /** Numbers for the hero's notes: what the catalog holds in the language on screen. */
   protected readonly stats = computed(() => {
     const field = this.field();
     if (!field) {
@@ -219,6 +234,20 @@ export class Setup {
     this.setTopics(
       stack.topicIds.map((id) => topics.get(id)).filter((topic): topic is Topic => !!topic),
     );
+  }
+
+  /** The stack table's button: the same steps as picking the direction and the stack in the form's selects. */
+  protected takeTest(pick: StackPick): void {
+    this.selectDirection(pick.directionId);
+    this.selectStack(pick.stackId);
+    const step = this.stackStep()?.nativeElement;
+    // jsdom has no scrollIntoView.
+    if (step && typeof step.scrollIntoView === 'function') {
+      step.scrollIntoView({
+        behavior: this.media.prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
   }
 
   protected addTopic(topic: Topic): void {

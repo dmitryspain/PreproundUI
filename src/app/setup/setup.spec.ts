@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, ErrorHandler } from '@angular/core';
+import { Component, ErrorHandler, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
@@ -12,6 +12,7 @@ import { Setup } from './setup';
 import { I18n } from '../core/i18n/i18n.service';
 import { BROWSER_LANGUAGES, LanguageId } from '../core/i18n/languages';
 import { AppStorage, STORAGE } from '../core/storage';
+import { MEDIA } from '../core/media';
 
 @Component({ template: '' })
 class StubTestPage {}
@@ -70,7 +71,7 @@ const REACT = [
 const WITH_QUESTIONS = new Set(['csharp', 'ef-core', 'sql']);
 
 function topic(id: string, questionCounts: Record<string, number> = {}): Topic {
-  return { id, title: `T ${id}`, description: '', questionCounts };
+  return { id, title: `T ${id}`, description: '', questionCounts, icon: null };
 }
 
 function seedField(): Field {
@@ -86,12 +87,12 @@ function seedField(): Field {
       {
         id: 'backend',
         title: 'Backend',
-        stacks: [{ id: 'dotnet', title: '.NET (C#)', topicIds: DOTNET }],
+        stacks: [{ id: 'dotnet', title: '.NET (C#)', topicIds: DOTNET, icon: null, symbol: null }],
       },
       {
         id: 'frontend',
         title: 'Frontend',
-        stacks: [{ id: 'react', title: 'React', topicIds: REACT }],
+        stacks: [{ id: 'react', title: 'React', topicIds: REACT, icon: null, symbol: null }],
       },
     ],
     topics: [...DOTNET, ...REACT].map((id) => topic(id, WITH_QUESTIONS.has(id) ? FULL : {})),
@@ -281,7 +282,9 @@ describe('Setup page', () => {
               {
                 id: 'backend',
                 title: 'Backend',
-                stacks: [{ id: 'dotnet', title: '.NET', topicIds: ['a', 'b'] }],
+                stacks: [
+                  { id: 'dotnet', title: '.NET', topicIds: ['a', 'b'], icon: null, symbol: null },
+                ],
               },
             ],
             topics: [topic('a', { junior: 10, senior: 10 }), topic('b', { junior: 10 })],
@@ -539,7 +542,15 @@ describe('Setup page', () => {
               {
                 id: 'backend',
                 title: 'Backend',
-                stacks: [{ id: 'dotnet', title: '.NET', topicIds: ['arch', 'sql'] }],
+                stacks: [
+                  {
+                    id: 'dotnet',
+                    title: '.NET',
+                    topicIds: ['arch', 'sql'],
+                    icon: null,
+                    symbol: null,
+                  },
+                ],
               },
             ],
             topics: [topic('arch', { architect: 12 }), topic('sql', { junior: 12 })],
@@ -622,13 +633,33 @@ describe('Setup page', () => {
               {
                 id: 'backend',
                 title: 'Backend',
-                stacks: [{ id: 'dotnet', title: '.NET', topicIds: ['mu'] }],
+                stacks: [
+                  { id: 'dotnet', title: '.NET', topicIds: ['mu'], icon: null, symbol: null },
+                ],
               },
             ],
             topics: [
-              { id: 'zeta', title: 'Zeta', description: '', questionCounts: { junior: 20 } },
-              { id: 'alpha', title: 'Alpha', description: '', questionCounts: { junior: 20 } },
-              { id: 'mu', title: 'Mu', description: '', questionCounts: { junior: 20 } },
+              {
+                id: 'zeta',
+                title: 'Zeta',
+                description: '',
+                questionCounts: { junior: 20 },
+                icon: null,
+              },
+              {
+                id: 'alpha',
+                title: 'Alpha',
+                description: '',
+                questionCounts: { junior: 20 },
+                icon: null,
+              },
+              {
+                id: 'mu',
+                title: 'Mu',
+                description: '',
+                questionCounts: { junior: 20 },
+                icon: null,
+              },
             ],
           },
         ],
@@ -698,6 +729,73 @@ describe('Setup page', () => {
     root(fixture).querySelector<HTMLInputElement>('input[role="switch"]')!.click();
     await fixture.whenStable();
     expect(timer()).toBe('Таймер: вимкнено');
+  });
+
+  describe('stack table (PRP-033)', () => {
+    let reducedMotion: boolean;
+    let scrolls: { element: Element; options: ScrollIntoViewOptions | boolean | undefined }[];
+    const original = HTMLElement.prototype.scrollIntoView;
+
+    beforeEach(() => {
+      reducedMotion = false;
+      scrolls = [];
+      TestBed.overrideProvider(MEDIA, {
+        useValue: { prefersDark: signal(false), prefersReducedMotion: () => reducedMotion },
+      });
+      HTMLElement.prototype.scrollIntoView = function (options) {
+        scrolls.push({ element: this, options });
+      };
+    });
+
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = original;
+    });
+
+    const tableCell = (fixture: ComponentFixture<Setup>, title: string) =>
+      [...root(fixture).querySelectorAll<HTMLButtonElement>('app-stack-table button.cell')].find(
+        (button) => button.getAttribute('aria-label') === title,
+      )!;
+    const formTopics = (fixture: ComponentFixture<Setup>) =>
+      [...root(fixture).querySelectorAll('.topic .topic-title')].map((el) => el.textContent?.trim());
+
+    it('sits between the hero and the form', async () => {
+      const fixture = await render();
+
+      const order = [...root(fixture).children].map((el) => el.tagName.toLowerCase());
+      expect(order.slice(0, 3)).toEqual(['header', 'app-stack-table', 'h2']);
+    });
+
+    it('"Скласти тест" puts the direction and the stack into the form like the selects, replacing its topics', async () => {
+      const fixture = await render();
+      await pickDotnet(fixture);
+      expect(tableCell(fixture, '.NET (C#)').getAttribute('aria-pressed')).toBe('true');
+
+      tableCell(fixture, 'React').dispatchEvent(new Event('mouseenter'));
+      await fixture.whenStable();
+      root(fixture).querySelector<HTMLButtonElement>('app-stack-table button.cta')!.click();
+      await fixture.whenStable();
+
+      expect(selects(fixture).slice(0, 2).map((select) => select.value)).toEqual(['frontend', 'react']);
+      expect(formTopics(fixture)).toEqual(REACT.map((id) => `T ${id}`));
+      expect(tableCell(fixture, 'React').getAttribute('aria-pressed')).toBe('true');
+      expect(scrolls).toHaveLength(1);
+      expect(scrolls[0].element.classList.contains('step-stack')).toBe(true);
+      expect(scrolls[0].options).toEqual({ behavior: 'smooth', block: 'start' });
+    });
+
+    it('scrolls without animation when the system asks for reduced motion', async () => {
+      reducedMotion = true;
+      const fixture = await render();
+
+      tableCell(fixture, '.NET (C#)').click();
+      await fixture.whenStable();
+      root(fixture).querySelector<HTMLButtonElement>('app-stack-table button.cta')!.click();
+      await fixture.whenStable();
+
+      expect(selects(fixture).slice(0, 2).map((select) => select.value)).toEqual(['backend', 'dotnet']);
+      expect(counts(fixture)).toEqual(['7', '7', '6']);
+      expect(scrolls.map((scroll) => scroll.options)).toEqual([{ behavior: 'auto', block: 'start' }]);
+    });
   });
 });
 
@@ -772,8 +870,14 @@ function languageField(
         id: 'backend',
         title: en ? 'Backend' : 'Бекенд',
         stacks: [
-          { id: 'dotnet', title: en ? '.NET en' : '.NET uk', topicIds: ['a', 'b', 'c'] },
-          { id: 'go', title: 'Go', topicIds: ['c'] },
+          {
+            id: 'dotnet',
+            title: en ? '.NET en' : '.NET uk',
+            topicIds: ['a', 'b', 'c'],
+            icon: null,
+            symbol: null,
+          },
+          { id: 'go', title: 'Go', topicIds: ['c'], icon: null, symbol: null },
         ],
       },
     ],
@@ -782,6 +886,7 @@ function languageField(
       title: `${en ? 'Topic' : 'Тема'} ${id.toUpperCase()}`,
       description: '',
       questionCounts: counts[id] ?? full,
+      icon: null,
     })),
   };
 }
@@ -1084,4 +1189,5 @@ describe('Setup page after a language switch (PRP-028, spec 3.7)', () => {
       expect(text(fixture)).not.toContain(SLOW_EN);
     });
   });
+
 });

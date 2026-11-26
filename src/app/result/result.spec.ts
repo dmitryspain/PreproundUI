@@ -79,10 +79,10 @@ const FIELD: Field = {
   ],
   directions: [],
   topics: [
-    { id: 'topic-a', title: 'Тема А', description: '', questionCounts: {} },
-    { id: 'topic-b', title: 'Тема Б', description: '', questionCounts: {} },
-    { id: 'topic-c', title: 'Тема В', description: '', questionCounts: {} },
-    { id: 'topic-empty', title: 'Порожня', description: '', questionCounts: {} },
+    { id: 'topic-a', title: 'Тема А', description: '', questionCounts: {}, icon: null },
+    { id: 'topic-b', title: 'Тема Б', description: '', questionCounts: {}, icon: null },
+    { id: 'topic-c', title: 'Тема В', description: '', questionCounts: {}, icon: null },
+    { id: 'topic-empty', title: 'Порожня', description: '', questionCounts: {}, icon: null },
   ],
 };
 
@@ -364,6 +364,7 @@ function fieldIn(
       title: `${en ? 'Topic' : 'Тема'} ${id}`,
       description: '',
       questionCounts: en ? (enCounts[id] ?? full) : id === 'topic-empty' ? {} : full,
+      icon: null,
     })),
   };
 }

@@ -1,0 +1,299 @@
+// Square corners and a monospaced grid on purpose: the table reads as a printed chart, not as cards.
+// The panel sits to the right of the table while both fit, and drops under it on a narrow screen.
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-5) var(--sp-6);
+}
+
+.table {
+  display: flex;
+  flex: 999 1 35rem;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.group-title,
+.legend,
+.cell-row,
+.panel-meta,
+.panel-stats,
+.topic-count {
+  font-family: var(--font-mono);
+}
+
+.group-title {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: var(--sp-2);
+  border: var(--edge-w) solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--ink);
+  }
+
+  &:focus-visible {
+    border-radius: 0;
+  }
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+.cell-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-symbol {
+  font-size: clamp(1.375rem, 0.9rem + 1.6vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+// A logo is a mask over the current colour, so it follows the theme and the selected cell's ink.
+.logo {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.place {
+  aspect-ratio: 1;
+  border: var(--edge-w) dashed var(--line);
+}
+
+.legend {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+// ---- panel: what the selected stack is made of ----
+.panel {
+  display: flex;
+  flex: 1 1 21rem;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--pad);
+  border: var(--edge-w) solid var(--line);
+  background: var(--surface);
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.panel-name {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.panel-meta {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+.panel-title {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.panel-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.panel-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-5);
+  padding: 10px 0;
+  border-block: var(--edge-w) solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+
+  b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.panel-topic {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 9px 0;
+  border-bottom: var(--edge-w) solid var(--line);
+  animation: topic-in 350ms var(--ease) both;
+
+  &.soon {
+    .topic-title,
+    .topic-count,
+    .topic-mark {
+      color: var(--ink-3);
+    }
+
+    .topic-mark {
+      opacity: 0.6;
+    }
+  }
+}
+
+.topic-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+
+  .logo {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.marker {
+  width: 7px;
+  height: 7px;
+  border: var(--edge-w) solid var(--ink-3);
+}
+
+.topic-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.topic-count {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--sp-2) 18px;
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  text-align: left;
+  transition: background var(--dur-1) var(--ease);
+
+  &:hover {
+    background: var(--accent-strong);
+  }
+
+  &:focus-visible {
+    border-radius: 0;
+  }
+}
+
+@keyframes topic-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-topic {
+    animation: none;
+  }
+
+  .cell,
+  .cta {
+    transition: none;
+  }
+}
+
+// Phone: three cells a row, and only the empty places that complete such a row.
+@media (max-width: 559px) {
+  .cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .cell-symbol {
+    font-size: 2rem;
+  }
+}

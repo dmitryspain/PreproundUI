@@ -16,14 +16,14 @@
 }
 
 // The same height with and without the links, so starting a test does not shift the page.
-// As wide as the content, so the logo lines up with the page.
+// As wide as the shell, so the logo lines up with the widest page.
 .header-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
   height: var(--header-h);
-  max-width: var(--content-max-width);
+  max-width: var(--wide-max-width);
   margin: 0 auto;
   padding: 0 var(--space-page);
 }
@@ -113,10 +113,11 @@
   }
 }
 
+// As wide as the header; each page narrows itself to the reading column (`--content-max-width`) where it needs to.
 .content {
   flex: 1;
   width: 100%;
-  max-width: var(--content-max-width);
+  max-width: var(--wide-max-width);
   margin: 0 auto;
   padding: var(--sp-5) var(--space-page) var(--sp-7);
 }

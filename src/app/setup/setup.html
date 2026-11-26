@@ -1,32 +1,26 @@
 <header class="hero">
-  <span class="hero-glow" aria-hidden="true"></span>
-  <p class="hero-badge"><span class="pulse" aria-hidden="true"></span>{{ 'setup.eyebrow' | t }}</p>
   <h1 class="hero-title">
-    {{ 'setup.hero.title' | t }} <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
+    <span>{{ 'setup.hero.line1' | t }}</span>
+    <span>{{ 'setup.hero.line2' | t }}</span>
+    <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
   </h1>
-  <p class="hero-lead">{{ 'setup.hero.lead' | t }}</p>
-  @if (stats(); as stats) {
-    <dl class="stats">
-      <div class="stat">
-        <dt>{{ stats.questions | tp: 'setup.hero.questions' }}</dt>
-        <dd>{{ stats.questions }}</dd>
-      </div>
-      <div class="stat">
-        <dt>{{ stats.topics | tp: 'setup.hero.topics' }}</dt>
-        <dd>{{ stats.topics }}</dd>
-      </div>
-      <div class="stat">
-        <dt>{{ stats.stacks | tp: 'setup.hero.stacks' }}</dt>
-        <dd>{{ stats.stacks }}</dd>
-      </div>
-    </dl>
-  }
-  <ul class="perks">
-    <li><span aria-hidden="true">⏱</span>{{ 'setup.hero.perkTimer' | t }}</li>
-    <li><span aria-hidden="true">🎯</span>{{ 'setup.hero.perkWeak' | t }}</li>
-    <li><span aria-hidden="true">🔓</span>{{ 'setup.hero.perkFree' | t }}</li>
-  </ul>
+  <p class="hero-notes">
+    @if (stats(); as stats) {
+      @let stacks = stats.stacks | tp: 'setup.hero.stacks';
+      @let topics = stats.topics | tp: 'setup.hero.topics';
+      @let questions = stats.questions | tp: 'setup.hero.questions';
+      <span>{{ 'setup.hero.stats' | t: { stacks, topics, questions } }}</span>
+    }
+    @if (field()) {
+      <span>{{ 'setup.hero.pick' | t }}</span>
+    }
+    <span>{{ 'setup.hero.flow' | t }}</span>
+  </p>
 </header>
+
+@if (field(); as field) {
+  <app-stack-table [field]="field" [stackId]="stackId()" (takeTest)="takeTest($event)" />
+}
 
 <h2 class="section-title">{{ 'setup.title' | t }}</h2>
 
@@ -34,7 +28,7 @@
   <p class="callout error" role="alert">{{ message }}</p>
 } @else if (catalog(); as catalog) {
   @if (field(); as field) {
-    <section class="card" aria-labelledby="step-stack">
+    <section #stackStep class="card step-stack" aria-labelledby="step-stack">
       <div class="card-head">
         <div>
           <h2 class="card-title" id="step-stack">{{ 'setup.stackStep.title' | t }}</h2>
