@@ -33,7 +33,13 @@ function field(): Field {
         id: 'dir-a',
         title: 'Alpha',
         stacks: [
-          { id: 'st-1', title: 'Stack One', topicIds: ['t-a', 't-b', 'missing'], icon: 'logoone', symbol: 'S1' },
+          {
+            id: 'st-1',
+            title: 'Stack One',
+            topicIds: ['t-a', 't-b', 'missing'],
+            icon: 'logoone',
+            symbol: 'S1',
+          },
           { id: 'st-2', title: '.Rust lang', topicIds: ['t-b', 't-c'], icon: null, symbol: null },
         ],
       },
@@ -100,10 +106,9 @@ describe('StackTable', () => {
     const fixture = await render();
 
     const groups = [...root(fixture).querySelectorAll('.group')];
-    expect(groups.map((group) => squash(group.querySelector('.group-title')?.textContent))).toEqual([
-      'Alpha · 2',
-      'Beta · 1',
-    ]);
+    expect(groups.map((group) => squash(group.querySelector('.group-title')?.textContent))).toEqual(
+      ['Alpha · 2', 'Beta · 1'],
+    );
     expect(
       cells(fixture).map((button) => [
         [...button.querySelector('.cell-row')!.children].map((span) => span.textContent).join(' '),
@@ -111,11 +116,11 @@ describe('StackTable', () => {
         button.getAttribute('aria-label'),
       ]),
     ).toEqual([
-      // Number, then the questions of the stack's topics on every level; an unknown topic id is skipped.
-      ['01 5', 'S1', 'Stack One'],
+      // Questions of the stack's topics, with the word of the stack's topics on every level; an unknown topic id is skipped.
+      ['5 питань', 'S1', 'Stack One'],
       // No symbol from the API: the first two letters or digits of the title.
-      ['02 4', 'Ru', '.Rust lang'],
-      ['03 4', 'Thr', 'Third'],
+      ['4 питання', 'Ru', '.Rust lang'],
+      ['4 питання', 'Thr', 'Third'],
     ]);
   });
 
@@ -134,9 +139,7 @@ describe('StackTable', () => {
   it('shows a logo only for a stack or topic with an icon, as a mask of tech/<slug>.svg', async () => {
     const fixture = await render();
 
-    const logos = cells(fixture).map(
-      (button) => mask(button.querySelector<HTMLElement>('.logo')),
-    );
+    const logos = cells(fixture).map((button) => mask(button.querySelector<HTMLElement>('.logo')));
     expect(logos).toEqual(['url(tech/logoone.svg)', null, 'url(tech/three.svg)']);
 
     const marks = [...panel(fixture).querySelectorAll('.panel-topic')].map((line) => [
@@ -202,7 +205,7 @@ describe('StackTable', () => {
     expect(cell(fixture, 'Third').classList.contains('on')).toBe(true);
     expect(cell(fixture, 'Stack One').classList.contains('on')).toBe(false);
     expect(panelTitle(fixture)).toBe('Third');
-    expect(squash(panel(fixture).querySelector('.panel-meta')?.textContent)).toBe('03 / Beta');
+    expect(squash(panel(fixture).querySelector('.panel-meta')?.textContent)).toBe('Beta');
     expect(squash(panel(fixture).querySelector('.panel-symbol')?.textContent)).toBe('Thr');
   });
 

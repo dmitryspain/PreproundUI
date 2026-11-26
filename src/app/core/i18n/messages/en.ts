@@ -23,7 +23,6 @@ export const en: Record<MessageKey, Message> = {
   'setup.hero.pick': '// Pick an element to see what it is made of.',
   'setup.hero.flow': '// The test: a minute per question, then a breakdown by topic.',
   'setup.table.label': 'Stacks by track',
-  'setup.table.legend': 'number · questions · symbol · stack',
   'setup.table.topics': 'topics: **{n}**',
   'setup.table.questions': 'questions: **{n}**',
   'setup.table.levels': 'levels: **{levels}**',
@@ -88,6 +87,9 @@ export const en: Record<MessageKey, Message> = {
   'test.confirmFinish': 'Finish',
   'test.continue': 'Continue test',
   'test.finish': 'Finish test',
+  'test.leave': "Leave the test? Your answers won't be saved.",
+  'test.leaveConfirm': 'Leave',
+  'test.leaveCancel': 'Stay',
 
   /* ---- answers and verdicts (/test and /result) ---- */
   'answer.correct': 'correct',

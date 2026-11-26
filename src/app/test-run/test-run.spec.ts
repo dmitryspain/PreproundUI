@@ -1,9 +1,12 @@
-import { ViewportScroller } from '@angular/common';
+import { Location, ViewportScroller } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
 import { ErrorHandler } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, Observable, Subject, of } from 'rxjs';
+import { App } from '../app';
+import { appConfig } from '../app.config';
 import { routes } from '../app.routes';
 import { ApiService } from '../core/api.service';
 import { CLOCK } from '../core/clock';
@@ -615,5 +618,176 @@ describe('Test page scrolling', () => {
     viewport.position = [0, 400];
     await click(page().querySelectorAll<HTMLInputElement>('.options input')[0]);
     expect(viewport.moves).toEqual([]);
+  });
+});
+
+describe('Leaving a running test', () => {
+  let api: FakeApi;
+  let clock: FakeClock;
+  let errors: RecordingErrorHandler;
+  let sessions: TestSessionService;
+  let router: Router;
+  let location: Location;
+  let fixture: ComponentFixture<App>;
+
+  beforeEach(async () => {
+    api = new FakeApi();
+    api.test = { questions: [SINGLE, MULTIPLE, THIRD] };
+    clock = new FakeClock();
+    errors = new RecordingErrorHandler();
+    const viewport = new FakeViewport();
+    viewport.position = [0, 0];
+    TestBed.configureTestingModule({
+      providers: [
+        // The real router config, `canceledNavigationResolution: 'computed'` included.
+        ...appConfig.providers,
+        provideLocationMocks(),
+        { provide: ApiService, useValue: api },
+        { provide: CLOCK, useValue: clock },
+        { provide: ErrorHandler, useValue: errors },
+        { provide: ViewportScroller, useValue: viewport },
+        { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+      ],
+    });
+    sessions = TestBed.inject(TestSessionService);
+    router = TestBed.inject(Router);
+    location = TestBed.inject(Location);
+    fixture = TestBed.createComponent(App);
+    // What bootstrap does: the router starts listening to "Back" and "Forward".
+    router.initialNavigation();
+    await router.navigateByUrl('/setup');
+    await sessions.start(setup(true), FIELD);
+    await router.navigateByUrl('/test');
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    expect(errors.errors).toEqual([]);
+  });
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const panel = () => root().querySelector<HTMLElement>('.leave[role=alertdialog]');
+  const logo = () => root().querySelector<HTMLAnchorElement>('header a.logo')!;
+  const button = (label: string) =>
+    [...root().querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent?.trim() === label,
+    )!;
+  const position = () => root().querySelector('.position')?.textContent?.trim();
+  const timer = () => root().querySelector('.timer[role=timer]')?.textContent?.trim();
+
+  /** `whenStable()` would wait for the navigation held by the guard, so the page is rendered by hand. */
+  async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  }
+
+  async function click(element: HTMLElement): Promise<void> {
+    element.click();
+    await settle();
+  }
+
+  it('the logo asks in the page (not confirm()), focuses the panel; "Залишитись" keeps the question, the answer and the running timer', async () => {
+    const confirm = vi.spyOn(window, 'confirm');
+    await click(button('Далі'));
+    await click(root().querySelectorAll<HTMLInputElement>('.options input')[0]);
+    expect(position()).toBe('2 / 3');
+
+    await click(logo());
+
+    expect(panel()?.textContent).toContain('Вийти з тесту? Відповіді не збережуться.');
+    expect(document.activeElement).toBe(panel());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.url).toBe('/test');
+
+    // The timer keeps going while the panel is open.
+    clock.advance(5000);
+    await settle();
+    expect(timer()).toBe('Залишилось 2:55');
+
+    await click(button('Залишитись'));
+
+    expect(panel()).toBeNull();
+    expect(router.url).toBe('/test');
+    expect(location.path()).toBe('/test');
+    expect(position()).toBe('2 / 3');
+    expect(root().querySelectorAll<HTMLInputElement>('.options input')[0].checked).toBe(true);
+    expect(sessions.inProgress()).toBe(true);
+    expect(timer()).toBe('Залишилось 2:55');
+    // The header is still the one of a running test.
+    expect(root().querySelector('header app-language-switch')).toBeNull();
+    confirm.mockRestore();
+  });
+
+  it('Escape cancels like "Залишитись"', async () => {
+    await click(logo());
+    expect(panel()).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+
+    expect(panel()).toBeNull();
+    expect(router.url).toBe('/test');
+    expect(sessions.inProgress()).toBe(true);
+  });
+
+  it('"Вийти" drops the test and goes home; the header gets its links and language switch back; /test and /result redirect to /', async () => {
+    await click(logo());
+    await click(button('Вийти'));
+
+    expect(router.url).toBe('/');
+    expect(sessions.session()).toBeNull();
+    expect(sessions.result()).toBeNull();
+    expect(sessions.inProgress()).toBe(false);
+    expect(root().querySelector('header a[href="/settings"]')).not.toBeNull();
+    expect(root().querySelector('header app-language-switch')).not.toBeNull();
+
+    await router.navigateByUrl('/test');
+    expect(router.url).toBe('/');
+    await router.navigateByUrl('/result');
+    expect(router.url).toBe('/');
+  });
+
+  it('browser "Back" asks too; after "Залишитись" the URL stays /test and "Back" asks again; "Вийти" lands on the previous page', async () => {
+    location.back();
+    await settle();
+
+    expect(panel()).not.toBeNull();
+
+    await click(button('Залишитись'));
+    expect(location.path()).toBe('/test');
+    expect(router.url).toBe('/test');
+    expect(sessions.inProgress()).toBe(true);
+
+    location.back();
+    await settle();
+    expect(panel()).not.toBeNull();
+
+    await click(button('Вийти'));
+    expect(location.path()).toBe('/setup');
+    expect(router.url).toBe('/setup');
+    expect(sessions.session()).toBeNull();
+  });
+
+  it('"Завершити тест" goes to /result without asking', async () => {
+    await click(button('Завершити тест'));
+    await click(button('Завершити'));
+
+    expect(panel()).toBeNull();
+    expect(router.url).toBe('/result');
+    expect(sessions.result()).not.toBeNull();
+  });
+
+  it('the end of time goes to /result without asking, also while the "leave" panel is open', async () => {
+    await click(logo());
+    expect(panel()).not.toBeNull();
+
+    clock.advance(180_000);
+    await settle();
+
+    expect(router.url).toBe('/result');
+    expect(sessions.result()?.elapsedMs).toBe(180_000);
+    expect(panel()).toBeNull();
   });
 });

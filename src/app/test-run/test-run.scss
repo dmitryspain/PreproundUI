@@ -178,6 +178,11 @@
   scroll-margin: calc(var(--header-h) + 80px) 0 var(--sp-4);
 }
 
+// Takes the focus when it opens; the panel itself is not a control, so no focus ring around it.
+.leave:focus {
+  outline: none;
+}
+
 .finish {
   align-self: center;
   color: var(--ink-2);

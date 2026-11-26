@@ -193,4 +193,44 @@ describe('TestSessionService.finish', () => {
     expect(service.inProgress()).toBe(true);
     expect(service.deadline()).toBe(T0 + 600_000 + 180_000);
   });
+
+  it('abandon() drops the test in progress: no session, no result, no language, no deadline', async () => {
+    await service.start({ ...SETUP, timerEnabled: true }, FIELD);
+    expect(service.language()).not.toBeNull();
+
+    service.abandon();
+
+    expect(service.session()).toBeNull();
+    expect(service.result()).toBeNull();
+    expect(service.inProgress()).toBe(false);
+    expect(service.language()).toBeNull();
+    expect(service.deadline()).toBeNull();
+    // A late finish (the timer of the dropped test) has nothing to grade and goes nowhere.
+    await service.finish({ q1: [0] });
+    expect(service.result()).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('abandon() after finish keeps the result', async () => {
+    await service.start(SETUP, FIELD);
+    await service.finish({ q1: [0] });
+    const result = service.result();
+    const session = service.session();
+
+    service.abandon();
+
+    expect(service.result()).toBe(result);
+    expect(service.session()).toBe(session);
+  });
+
+  it('abandon() without a test does nothing, and a new start works after it', async () => {
+    service.abandon();
+    expect(service.session()).toBeNull();
+
+    await service.start(SETUP, FIELD);
+    service.abandon();
+    await service.start(SETUP, FIELD);
+
+    expect(service.inProgress()).toBe(true);
+  });
 });

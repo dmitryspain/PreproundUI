@@ -14,7 +14,7 @@
             (click)="select(cell)"
           >
             <span class="cell-row" aria-hidden="true">
-              <span>{{ cell.number }}</span><span>{{ cell.questions }}</span>
+              <span class="cell-count">{{ cell.questions | tp: 'setup.hero.questions' }}</span>
             </span>
             <span class="cell-symbol" aria-hidden="true">{{ cell.symbol }}</span>
             <span class="cell-row" aria-hidden="true">
@@ -31,14 +31,13 @@
       </div>
     </div>
   }
-  <p class="legend">{{ 'setup.table.legend' | t }}</p>
 </div>
 
 <aside class="panel" aria-live="polite">
   @if (selected(); as cell) {
     <div class="panel-head">
       <div class="panel-name">
-        <span class="panel-meta">{{ cell.number }} / {{ cell.directionTitle }}</span>
+        <span class="panel-meta">{{ cell.directionTitle }}</span>
         <span class="panel-title">{{ cell.stack.title }}</span>
       </div>
       <span class="panel-symbol" aria-hidden="true">{{ cell.symbol }}</span>

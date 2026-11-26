@@ -10,8 +10,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter([]), { provide: BROWSER_LANGUAGES, useValue: ['uk'] }],
-    })
-      .compileComponents();
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -75,17 +74,22 @@ describe('App header', () => {
     expect(link?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('drops every link while a test is in progress and brings them back after it', async () => {
+  it('keeps only the logo link home while a test is in progress: no settings, no language switch; both come back after it', async () => {
     inProgress.set(true);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelectorAll('header a')).toHaveLength(0);
+    expect(links(page)).toEqual([{ href: '/', text: 'Prepround' }]);
+    expect(page.querySelector('header app-language-switch')).toBeNull();
     expect(page.querySelector('header')?.textContent?.trim()).toBe('Prepround');
 
     inProgress.set(false);
     await fixture.whenStable();
-    expect(page.querySelectorAll('header a')).toHaveLength(2);
+    expect(links(page)).toEqual([
+      { href: '/', text: 'Prepround' },
+      { href: '/settings', text: 'Налаштування' },
+    ]);
+    expect(page.querySelector('header app-language-switch')).not.toBeNull();
   });
 });

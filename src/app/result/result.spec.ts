@@ -267,9 +267,16 @@ describe('Result page', () => {
     expect(sessions.session()?.test).toBe(second);
     expect(page().querySelector('.position')?.textContent?.trim()).toBe('1 / 2');
 
-    // The old result is gone, so going back to /result lands on the setup.
-    await harness.navigateByUrl('/result');
+    // The old result is gone: leaving the new test for /result asks first, and after "Вийти" lands on /.
+    const leaving = harness.navigateByUrl('/result');
+    // `whenStable()` would wait for the navigation held by the guard.
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.fixture.detectChanges();
+    expect(page().querySelector('.leave[role=alertdialog]')).not.toBeNull();
+    button('Вийти').click();
+    await leaving;
     expect(url()).toBe('/');
+    expect(sessions.session()).toBeNull();
   });
 
   it('a double click on "Пройти ще раз" sends a single request', async () => {

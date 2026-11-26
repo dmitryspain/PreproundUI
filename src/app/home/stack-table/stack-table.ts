@@ -1,5 +1,5 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
-import { RichPipe, TPipe } from '../../core/i18n/pipes';
+import { RichPipe, TPipe, TpPipe } from '../../core/i18n/pipes';
 import { Field, Stack, Topic } from '../../core/models';
 
 /** Width of a table row on a wide screen and on a phone; the gaps of the last row are filled with empty places. */
@@ -11,8 +11,6 @@ interface Cell {
   stack: Stack;
   directionId: string;
   directionTitle: string;
-  /** Running across all directions, from `01`. */
-  number: string;
   symbol: string;
   /** Questions of the stack's topics in the language on screen, on every level. */
   questions: number;
@@ -46,7 +44,7 @@ export interface StackPick {
  * the panel's button hands the stack over to the setup page.
  */
 @Component({
-  imports: [TPipe, RichPipe],
+  imports: [TPipe, TpPipe, RichPipe],
   selector: 'app-stack-table',
   styleUrl: './stack-table.scss',
   templateUrl: './stack-table.html',
@@ -61,12 +59,11 @@ export class StackTable {
   protected readonly groups = computed((): Group[] => {
     const field = this.field();
     const topics = new Map(field.topics.map((topic) => [topic.id, topic]));
-    let number = 0;
     return field.directions
       .filter((direction) => direction.stacks.length > 0)
       .map((direction) => {
         const cells = direction.stacks.map((stack) =>
-          toCell(stack, direction.id, direction.title, ++number, topics, field),
+          toCell(stack, direction.id, direction.title, topics, field),
         );
         return {
           id: direction.id,
@@ -106,7 +103,6 @@ function toCell(
   stack: Stack,
   directionId: string,
   directionTitle: string,
-  number: number,
   topics: ReadonlyMap<string, Topic>,
   field: Field,
 ): Cell {
@@ -122,7 +118,6 @@ function toCell(
     stack,
     directionId,
     directionTitle,
-    number: String(number).padStart(2, '0'),
     symbol: stack.symbol ?? fallbackSymbol(stack.title),
     questions: lines.reduce((sum, line) => sum + line.questions, 0),
     topics: lines,

@@ -1,4 +1,4 @@
-import { ViewportScroller } from '@angular/common';
+import { DOCUMENT, ViewportScroller } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -36,13 +36,17 @@ const STATE_LABELS: Readonly<Record<QuestionState, MessageKey>> = {
   selector: 'app-test-run',
   styleUrl: './test-run.scss',
   templateUrl: './test-run.html',
-  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
+  host: {
+    '(window:beforeunload)': 'warnBeforeUnload($event)',
+    '(document:keydown.escape)': 'stay()',
+  },
 })
 export class TestRun {
   private readonly sessions = inject(TestSessionService);
   private readonly clock = inject(CLOCK);
   private readonly viewport = inject(ViewportScroller);
   private readonly injector = inject(Injector);
+  private readonly doc = inject(DOCUMENT);
 
   protected readonly stateLabels = STATE_LABELS;
   protected readonly formatDuration = formatDuration;
@@ -65,6 +69,8 @@ export class TestRun {
   /** Ids of the questions whose answer was checked and is locked now. */
   protected readonly checked = signal<ReadonlySet<string>>(new Set());
   protected readonly confirming = signal(false);
+  /** The "leave the test?" panel is open: a navigation away from `/test` waits for the answer. */
+  protected readonly leaving = signal(false);
 
   protected readonly selected = computed(
     () => new Set(this.answers()[this.question()?.id ?? ''] ?? []),
@@ -94,6 +100,11 @@ export class TestRun {
   });
 
   private readonly confirmPanel = viewChild<ElementRef<HTMLElement>>('confirmPanel');
+  private readonly leavePanel = viewChild<ElementRef<HTMLElement>>('leavePanel');
+  /** Settles the pending `confirmLeave()`; `null` while the panel is closed. */
+  private resolveLeave: ((leave: boolean) => void) | null = null;
+  /** Where the focus was before the panel took it, to give it back on "stay". */
+  private focusBeforeLeave: HTMLElement | null = null;
 
   private readonly topicTitles = computed(
     () => new Map(this.session()?.field.topics.map((topic) => [topic.id, topic.title]) ?? []),
@@ -176,6 +187,45 @@ export class TestRun {
   protected finish(): void {
     this.confirming.set(false);
     void this.sessions.finish(this.answers());
+  }
+
+  /**
+   * Asked by the `canDeactivate` guard of `/test`: shows the "leave the test?" panel and resolves with the answer.
+   * The test keeps running meanwhile, timer included. A newer navigation supersedes the pending one,
+   * so its question is answered "stay" and the panel serves the new one.
+   */
+  confirmLeave(): Promise<boolean> {
+    this.resolveLeave?.(false);
+    if (!this.leaving()) {
+      const active = this.doc.activeElement;
+      this.focusBeforeLeave = active instanceof HTMLElement ? active : null;
+    }
+    this.leaving.set(true);
+    afterNextRender(() => this.leavePanel()?.nativeElement.focus(), { injector: this.injector });
+    return new Promise((resolve) => (this.resolveLeave = resolve));
+  }
+
+  protected leave(): void {
+    this.closeLeave(true);
+  }
+
+  /** "Stay" and Escape: the navigation is cancelled and the test goes on from the same question. */
+  protected stay(): void {
+    if (!this.leaving()) {
+      return;
+    }
+    this.closeLeave(false);
+    if (this.focusBeforeLeave?.isConnected) {
+      this.focusBeforeLeave.focus();
+    }
+  }
+
+  private closeLeave(leave: boolean): void {
+    const resolve = this.resolveLeave;
+    this.resolveLeave = null;
+    this.focusBeforeLeave = null;
+    this.leaving.set(false);
+    resolve?.(leave);
   }
 
   /**

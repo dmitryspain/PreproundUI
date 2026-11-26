@@ -36,7 +36,6 @@ export const uk = {
   'setup.hero.pick': '// Оберіть елемент, щоб побачити його склад.',
   'setup.hero.flow': '// Тест: хвилина на питання, потім розбір по темах.',
   'setup.table.label': 'Стеки за напрямами',
-  'setup.table.legend': 'номер · питань · символ · стек',
   'setup.table.topics': 'тем: **{n}**',
   'setup.table.questions': 'питань: **{n}**',
   'setup.table.levels': 'рівні: **{levels}**',
@@ -97,6 +96,9 @@ export const uk = {
   'test.confirmFinish': 'Завершити',
   'test.continue': 'Продовжити тест',
   'test.finish': 'Завершити тест',
+  'test.leave': 'Вийти з тесту? Відповіді не збережуться.',
+  'test.leaveConfirm': 'Вийти',
+  'test.leaveCancel': 'Залишитись',
 
   /* ---- answers and verdicts (/test and /result) ---- */
   'answer.correct': 'правильна',

@@ -105,6 +105,19 @@ export class TestSessionService {
     this.outcome.set({ answers: kept, grades, score: score(test, kept), elapsedMs });
     await this.router.navigate(['/result']);
   }
+
+  /**
+   * Drops the test in progress when the user leaves `/test` (spec 3.2): no session and no result,
+   * so neither `/test` nor `/result` opens afterwards. Does nothing once the test is finished.
+   */
+  abandon(): void {
+    if (!this.inProgress()) {
+      return;
+    }
+    this.current.set(null);
+    this.contentLanguage.set(null);
+    this.startedAt.set(0);
+  }
 }
 
 /** The timer gives `SECONDS_PER_QUESTION` per question of the test (spec 3.1, item 6); `null` when it is off. */

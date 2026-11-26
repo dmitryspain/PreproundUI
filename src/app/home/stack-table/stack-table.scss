@@ -22,7 +22,6 @@
 }
 
 .group-title,
-.legend,
 .cell-row,
 .panel-meta,
 .panel-stats,
@@ -75,6 +74,13 @@
   }
 }
 
+.cell-count {
+  white-space: nowrap;
+  // "120 questions" has to fit a 6-column cell at ~1024 px (78 px of row), one line.
+  font-size: 0.625rem;
+  letter-spacing: -0.02em;
+}
+
 .cell-row {
   display: flex;
   align-items: center;
@@ -114,11 +120,6 @@
 .place {
   aspect-ratio: 1;
   border: var(--edge-w) dashed var(--line);
-}
-
-.legend {
-  color: var(--ink-3);
-  font-size: var(--fs-xs);
 }
 
 // ---- panel: what the selected stack is made of ----
