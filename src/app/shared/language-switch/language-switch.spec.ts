@@ -121,9 +121,12 @@ describe('Language switch', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  /** The switch is the only button of the header. */
+  /** The header switch: one pressed button per language; `headerSwitch` is the one that is not pressed. */
+  const headerOptions = (page: HTMLElement) => [
+    ...page.querySelectorAll<HTMLButtonElement>('header app-language-switch button'),
+  ];
   const headerSwitch = (page: HTMLElement) =>
-    page.querySelector<HTMLButtonElement>('header button');
+    page.querySelector<HTMLButtonElement>('header button[aria-pressed=false]');
   const settingsRadios = (page: HTMLElement) => [
     ...page.querySelectorAll<HTMLButtonElement>('.languages [role=radio]'),
   ];
@@ -139,11 +142,21 @@ describe('Language switch', () => {
     expect(errors.errors).toEqual([]);
   });
 
-  it('names the other language in that language, with its lang', async () => {
+  it('shows every language as a flag and a mark, named in its own language, the current one pressed', async () => {
     const page = await open('/', { browser: ['uk-UA'] });
 
-    expect(headerSwitch(page)?.textContent?.trim()).toBe('English');
-    expect(headerSwitch(page)?.getAttribute('lang')).toBe('en');
+    expect(
+      headerOptions(page).map((button) => [
+        button.textContent?.trim(),
+        button.getAttribute('aria-label'),
+        button.getAttribute('lang'),
+        button.getAttribute('aria-pressed'),
+        !!button.querySelector('svg.flag'),
+      ]),
+    ).toEqual([
+      ['UA', 'Українська', 'uk', 'true', true],
+      ['EN', 'English', 'en', 'false', true],
+    ]);
     expect(root.lang).toBe('uk');
   });
 
@@ -156,7 +169,7 @@ describe('Language switch', () => {
         navigations.push(event.url);
       }
     });
-    const title = page.querySelector('h1')!;
+    const title = page.querySelector('h2.section-title')!;
     expect(title.textContent?.trim()).toBe('Налаштування тесту');
     expect(page.textContent).toContain('Напрям і стек');
 
@@ -166,14 +179,16 @@ describe('Language switch', () => {
     expect(navigations).toEqual([]);
     expect(router.url).toBe('/');
     // The same element: the page was not rendered again, only its texts changed.
-    expect(page.querySelector('h1')).toBe(title);
+    expect(page.querySelector('h2.section-title')).toBe(title);
     expect(title.textContent?.trim()).toBe('Test setup');
     // "Track" since PRP-028 (owner's wording for the direction step).
     expect(page.textContent).toContain('Track and stack');
     expect(page.textContent).toContain('Start');
-    expect(page.querySelector('header a[href="/settings"]')?.textContent?.trim()).toBe('Settings');
+    expect(page.querySelector('header a[href="/settings"]')?.getAttribute('aria-label')).toBe(
+      'Settings',
+    );
     expect(root.lang).toBe('en');
-    expect(headerSwitch(page)?.textContent?.trim()).toBe('Українська');
+    expect(headerSwitch(page)?.textContent?.trim()).toBe('UA');
     expect(headerSwitch(page)?.getAttribute('lang')).toBe('uk');
     expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'auto', accent: null, language: 'en' });
 
@@ -262,7 +277,7 @@ describe('Language switch', () => {
     expect(root.lang).toBe('uk');
     expect(headerSwitch(page)).toBeNull();
     expect(page.querySelector('header [lang]')).toBeNull();
-    expect(page.querySelector('header a[href="/settings"]')?.textContent?.trim()).toBe(
+    expect(page.querySelector('header a[href="/settings"]')?.getAttribute('aria-label')).toBe(
       'Налаштування',
     );
     expect(page.querySelector('[aria-labelledby=language-title]')).toBeNull();

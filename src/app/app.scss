@@ -81,36 +81,35 @@
 .header-actions {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   min-width: 0;
 }
 
-.nav-link {
-  // Narrower than a regular button: with the language switch the header still fits 390 px in the Terminal font.
-  padding-inline: var(--sp-3);
+// Settings as a plain gear icon; the name is its aria-label and tooltip.
+.nav-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
   color: var(--ink-2);
+
+  svg {
+    width: 20px;
+    height: 20px;
+    transition: transform var(--dur-3) var(--ease);
+  }
 
   &:hover,
   &.active {
     color: var(--ink);
   }
 
+  &:hover svg {
+    transform: rotate(90deg);
+  }
+
   &.active {
     background: var(--surface-2);
-  }
-}
-
-// Below 390 px the header scrolled sideways (the Ukrainian settings link in the monospace Terminal font
-// is the widest): a tighter gap and a link as small as the language switch keep it inside the page padding.
-// Wider screens keep the look above.
-@media (max-width: 389px) {
-  .header-bar {
-    gap: var(--sp-2);
-  }
-
-  .nav-link {
-    padding-inline: var(--sp-2);
-    font-size: var(--fs-sm);
   }
 }
 

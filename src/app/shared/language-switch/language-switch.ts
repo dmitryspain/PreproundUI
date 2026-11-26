@@ -1,12 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
-import { languageNameKey } from '../../core/i18n/languages';
+import { LanguageId, languageNameKey } from '../../core/i18n/languages';
 import { TPipe } from '../../core/i18n/pipes';
 
+/** Short mark shown next to the flag (owner's call: "UA" with the Ukrainian flag, "EN" with the British one). */
+const CODES: Record<LanguageId, string> = { uk: 'UA', en: 'EN' };
+
 /**
- * The language switch of the header: one button named, in its own language, after the language it switches to
- * (ADR 006: no "UK" / "UA" marks, they read as countries). With two languages that is the other one;
- * with more it is the next in the order of `LANGUAGES`. A single-language build shows nothing.
+ * The language switch of the header: a segmented pill with every language of the build, each a flag and a short
+ * mark; the language on screen is pressed. The full name, in its own language, is the accessible name.
+ * A single-language build shows nothing.
  */
 @Component({
   imports: [TPipe],
@@ -17,19 +20,22 @@ import { TPipe } from '../../core/i18n/pipes';
 export class LanguageSwitch {
   private readonly i18n = inject(I18n);
 
-  protected readonly next = computed(() => {
+  protected readonly options = computed(() => {
+    const current = this.i18n.language();
     const languages = this.i18n.languages;
-    if (languages.length < 2) {
-      return null;
-    }
-    const id = languages[(languages.indexOf(this.i18n.language()) + 1) % languages.length];
-    return { id, name: languageNameKey(id) };
+    return languages.length < 2
+      ? []
+      : languages.map((id) => ({
+          id,
+          code: CODES[id],
+          name: languageNameKey(id),
+          active: id === current,
+        }));
   });
 
-  protected toggle(): void {
-    const next = this.next();
-    if (next) {
-      this.i18n.setLanguage(next.id);
+  protected select(id: LanguageId): void {
+    if (id !== this.i18n.language()) {
+      this.i18n.setLanguage(id);
     }
   }
 }

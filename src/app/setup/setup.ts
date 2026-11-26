@@ -84,6 +84,20 @@ export class Setup {
     () => this.catalog()?.fields.find((field) => field.id === this.fieldId()) ?? null,
   );
   protected readonly levels = computed(() => byRank(this.field()?.levels ?? []));
+  /** Numbers for the hero: what the catalog holds in the language on screen. */
+  protected readonly stats = computed(() => {
+    const field = this.field();
+    if (!field) {
+      return null;
+    }
+    // Only topics with questions in this language count: an untranslated topic is not on offer.
+    const perTopic = field.topics
+      .map((topic) => Object.values(topic.questionCounts).reduce((a, b) => a + b, 0))
+      .filter((n) => n > 0);
+    const questions = perTopic.reduce((a, b) => a + b, 0);
+    const stacks = field.directions.reduce((sum, direction) => sum + direction.stacks.length, 0);
+    return questions > 0 ? { questions, topics: perTopic.length, stacks } : null;
+  });
   protected readonly selectedLevels = computed(() => new Set(this.levelIds()));
   protected readonly direction = computed(
     () => this.field()?.directions.find((direction) => direction.id === this.directionId()) ?? null,

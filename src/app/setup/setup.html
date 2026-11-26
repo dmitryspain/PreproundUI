@@ -1,7 +1,34 @@
-<header class="page-head">
-  <p class="eyebrow">{{ 'setup.eyebrow' | t }}</p>
-  <h1 class="page-title">{{ 'setup.title' | t }}</h1>
+<header class="hero">
+  <span class="hero-glow" aria-hidden="true"></span>
+  <p class="hero-badge"><span class="pulse" aria-hidden="true"></span>{{ 'setup.eyebrow' | t }}</p>
+  <h1 class="hero-title">
+    {{ 'setup.hero.title' | t }} <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
+  </h1>
+  <p class="hero-lead">{{ 'setup.hero.lead' | t }}</p>
+  @if (stats(); as stats) {
+    <dl class="stats">
+      <div class="stat">
+        <dt>{{ stats.questions | tp: 'setup.hero.questions' }}</dt>
+        <dd>{{ stats.questions }}</dd>
+      </div>
+      <div class="stat">
+        <dt>{{ stats.topics | tp: 'setup.hero.topics' }}</dt>
+        <dd>{{ stats.topics }}</dd>
+      </div>
+      <div class="stat">
+        <dt>{{ stats.stacks | tp: 'setup.hero.stacks' }}</dt>
+        <dd>{{ stats.stacks }}</dd>
+      </div>
+    </dl>
+  }
+  <ul class="perks">
+    <li><span aria-hidden="true">⏱</span>{{ 'setup.hero.perkTimer' | t }}</li>
+    <li><span aria-hidden="true">🎯</span>{{ 'setup.hero.perkWeak' | t }}</li>
+    <li><span aria-hidden="true">🔓</span>{{ 'setup.hero.perkFree' | t }}</li>
+  </ul>
 </header>
+
+<h2 class="section-title">{{ 'setup.title' | t }}</h2>
 
 @if (loadError(); as message) {
   <p class="callout error" role="alert">{{ message }}</p>

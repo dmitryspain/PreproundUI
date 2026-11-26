@@ -193,7 +193,7 @@ describe('English pages', () => {
 
   it('/ has no Cyrillic, also with the field step, a stack, the topic search, a total out of range and the hint', async () => {
     await go('/');
-    expect(page().querySelector('h1')?.textContent?.trim()).toBe('Test setup');
+    expect(page().querySelector('h2.section-title')?.textContent?.trim()).toBe('Test setup');
     expect(cyrillicIn(page())).toEqual([]);
 
     await choose(1, 'backend');

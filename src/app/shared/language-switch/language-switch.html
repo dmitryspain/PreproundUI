@@ -1,5 +1,44 @@
-@if (next(); as target) {
-  <button type="button" class="btn btn-ghost language" [attr.lang]="target.id" (click)="toggle()">
-    {{ target.name | t }}
-  </button>
+@if (options().length > 0) {
+  <div class="switch-group" role="group" [attr.aria-label]="'settings.language.title' | t">
+    @for (option of options(); track option.id) {
+      <button
+        type="button"
+        class="option"
+        [class.active]="option.active"
+        [attr.aria-pressed]="option.active"
+        [attr.lang]="option.id"
+        [attr.aria-label]="option.name | t"
+        [attr.title]="option.name | t"
+        (click)="select(option.id)"
+      >
+        <!-- Flags are pictures, so their colours are fixed, not theme tokens. -->
+        @switch (option.id) {
+          @case ('uk') {
+            <svg class="flag" viewBox="0 0 3 2" aria-hidden="true">
+              <rect width="3" height="1" fill="#0057b7" />
+              <rect y="1" width="3" height="1" fill="#ffd700" />
+            </svg>
+          }
+          @case ('en') {
+            <svg class="flag" viewBox="0 0 60 30" aria-hidden="true">
+              <clipPath id="flag-en-clip">
+                <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+              </clipPath>
+              <rect width="60" height="30" fill="#012169" />
+              <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+              <path
+                d="M0,0 L60,30 M60,0 L0,30"
+                clip-path="url(#flag-en-clip)"
+                stroke="#c8102e"
+                stroke-width="4"
+              />
+              <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" />
+              <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" stroke-width="6" />
+            </svg>
+          }
+        }
+        <span class="code">{{ option.code }}</span>
+      </button>
+    }
+  </div>
 }

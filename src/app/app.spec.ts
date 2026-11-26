@@ -52,7 +52,8 @@ describe('App header', () => {
   const links = (page: HTMLElement) =>
     Array.from(page.querySelectorAll<HTMLAnchorElement>('header a')).map((link) => ({
       href: link.getAttribute('href'),
-      text: link.textContent?.trim(),
+      // The settings link is a gear icon: its name is the aria-label.
+      text: link.getAttribute('aria-label') ?? link.textContent?.trim(),
     }));
 
   it('links the logo home and «Налаштування» to /settings', async () => {

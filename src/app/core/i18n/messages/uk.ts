@@ -17,6 +17,16 @@ export const uk = {
   /* ---- setup (/) ---- */
   'setup.eyebrow': 'Підготовка до співбесіди',
   'setup.title': 'Налаштування тесту',
+  'setup.hero.title': 'Співбесіда',
+  'setup.hero.accent': 'без сюрпризів',
+  'setup.hero.lead':
+    'Короткий тест за вашим стеком і рівнем: з таймером, поясненням до кожного питання й розбором тем, які провисають.',
+  'setup.hero.questions': { one: 'питання', few: 'питання', many: 'питань', other: 'питання' },
+  'setup.hero.topics': { one: 'тема', few: 'теми', many: 'тем', other: 'теми' },
+  'setup.hero.stacks': { one: 'стек', few: 'стеки', many: 'стеків', other: 'стека' },
+  'setup.hero.perkTimer': 'Таймер, як на співбесіді',
+  'setup.hero.perkWeak': 'Видно, які теми провисають',
+  'setup.hero.perkFree': 'Без реєстрації',
   'setup.stackStep.title': 'Напрям і стек',
   'setup.stackStep.sub': 'Стек підставить свої теми, а додати можна будь-яку.',
   'setup.field': 'Галузь',

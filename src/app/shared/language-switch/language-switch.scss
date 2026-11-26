@@ -2,21 +2,64 @@
   display: contents;
 }
 
-// Not `.switch`, the global checkbox toggle. Smaller than the settings link next to it,
-// so the whole header fits a 390 px phone in either language.
-.language {
-  padding-inline: var(--sp-2);
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
+// A segmented pill: the pressed language slides into a raised chip.
+.switch-group {
+  display: inline-flex;
+  padding: 3px;
+  border: var(--edge-w) solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
 
   &:hover {
     color: var(--ink);
   }
+
+  &.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  }
+
+  &:not(.active) .flag {
+    opacity: 0.6;
+    filter: saturate(0.6);
+  }
 }
 
-// Together with the narrow header of app.scss: below 390 px the header would scroll sideways.
+.flag {
+  display: block;
+  width: 20px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+  transition:
+    opacity var(--dur-1) var(--ease),
+    filter var(--dur-1) var(--ease);
+}
+
 @media (max-width: 389px) {
-  .language {
-    padding-inline: var(--sp-1);
+  .option {
+    padding: 0 7px;
   }
 }

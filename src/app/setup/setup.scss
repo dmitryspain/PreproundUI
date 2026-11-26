@@ -4,8 +4,197 @@
   gap: var(--gap);
 }
 
-.page-head {
-  margin-bottom: var(--sp-2);
+// ---- hero: the first screen says what the site is for before the form asks anything ----
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-4);
+  padding: var(--sp-5) 0 var(--sp-3);
+  animation: hero-in var(--dur-3) var(--ease) both;
+}
+
+// A soft accent glow behind the title; decoration only.
+.hero-glow {
+  position: absolute;
+  inset: -40px 0 auto auto;
+  z-index: -1;
+  width: min(320px, 80vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 38%, transparent),
+    transparent 70%
+  );
+  filter: blur(30px);
+  pointer-events: none;
+  animation: glow-float 9s ease-in-out infinite alternate;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 6px var(--sp-3);
+  border: var(--edge-w) solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: pulse 2s ease-out infinite;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: var(--fs-hero);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hero-accent {
+  background: linear-gradient(
+    100deg,
+    var(--accent),
+    oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 60))
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-lead {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  width: 100%;
+  margin: var(--sp-2) 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+
+  dd {
+    margin: 0;
+    font-size: var(--fs-2xl);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  dt {
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+  }
+}
+
+.perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.section-title {
+  margin: var(--sp-4) 0 0;
+  font-size: var(--fs-xl);
+}
+
+// Numbered steps: the form reads as a short path, not a wall of fields.
+:host {
+  counter-reset: step;
+}
+
+.card-title[id^='step-']::before {
+  counter-increment: step;
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: var(--sp-2);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  vertical-align: 2px;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes glow-float {
+  to {
+    transform: translate(-40px, 30px) scale(1.15);
+  }
+}
+
+@keyframes pulse {
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .hero-glow,
+  .pulse {
+    animation: none;
+  }
+}
+
+@media (max-width: 389px) {
+  .stat {
+    padding: var(--sp-2) var(--sp-3);
+
+    dd {
+      font-size: var(--fs-xl);
+    }
+  }
 }
 
 .fields {

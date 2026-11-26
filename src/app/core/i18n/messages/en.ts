@@ -14,6 +14,16 @@ export const en: Record<MessageKey, Message> = {
   /* ---- setup (/) ---- */
   'setup.eyebrow': 'Interview preparation',
   'setup.title': 'Test setup',
+  'setup.hero.title': 'Interviews',
+  'setup.hero.accent': 'without surprises',
+  'setup.hero.lead':
+    'A quick test for your stack and level: timed, with an explanation for every question and a breakdown of the topics that need work.',
+  'setup.hero.questions': { one: 'question', other: 'questions' },
+  'setup.hero.topics': { one: 'topic', other: 'topics' },
+  'setup.hero.stacks': { one: 'stack', other: 'stacks' },
+  'setup.hero.perkTimer': 'Timed like the real thing',
+  'setup.hero.perkWeak': 'See which topics need work',
+  'setup.hero.perkFree': 'No sign-up',
   'setup.stackStep.title': 'Track and stack',
   'setup.stackStep.sub': 'A stack fills in its own topics, and you can add any other topic.',
   'setup.field': 'Field',
