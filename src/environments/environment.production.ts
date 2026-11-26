@@ -3,8 +3,8 @@
 export const environment = {
   // The Render service (ADR 005). A renamed service changes only this line.
   apiBaseUrl: 'https://prepround-api.onrender.com/api',
-  // Ukrainian only until the content is translated: with one language there is no switch,
-  // so people never get an English site without questions. PRP-031 adds 'en' here.
-  languages: ['uk'] as const,
-  defaultLanguage: 'uk' as const,
+  // As in environment.ts. Since PRP-031 every topic published in English has all of it: validate rejects
+  // a gap (rule 12). Ship only after the prod import of the translation, or English opens without questions.
+  languages: ['uk', 'en'] as const,
+  defaultLanguage: 'en' as const,
 };

@@ -998,4 +998,90 @@ describe('Setup page after a language switch (PRP-028, spec 3.7)', () => {
     expect(counts(fixture)).toEqual(['7', '7', '6']);
     expect(startButton(fixture)!.disabled).toBe(false);
   });
+
+  describe('the wait for the reloaded catalog, by "Почати" (PRP-031, PRP-022)', () => {
+    const SLOW_EN = 'The server is waking up after being idle, which can take up to a minute.';
+
+    // As in the cold start tests: fake before the component exists, and the view is checked explicitly.
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    async function settle(fixture: ComponentFixture<Setup>, ms = 0): Promise<void> {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+    }
+
+    /** Texts of the elements after "Почати": the wait for a reload shows there. */
+    const afterStart = (fixture: ComponentFixture<Setup>) => {
+      const texts: (string | undefined)[] = [];
+      for (let el = startButton(fixture)!.nextElementSibling; el; el = el.nextElementSibling) {
+        texts.push(el.textContent?.trim());
+      }
+      return texts;
+    };
+
+    /** The Ukrainian catalog loaded, .NET picked, then a switch to English whose catalog has not answered yet. */
+    async function reloading(): Promise<ComponentFixture<Setup>> {
+      const fixture = TestBed.createComponent(Setup);
+      fixture.detectChanges();
+      api.answer(0, { fields: [languageField('uk')] });
+      await settle(fixture);
+      for (const [index, value] of [
+        [0, 'backend'],
+        [1, 'dotnet'],
+      ] as const) {
+        selects(fixture)[index].value = value;
+        selects(fixture)[index].dispatchEvent(new Event('change'));
+        await settle(fixture);
+      }
+      expect(startButton(fixture)!.disabled).toBe(false);
+      expect(afterStart(fixture)).toEqual([]);
+
+      TestBed.inject(I18n).setLanguage('en');
+      await settle(fixture);
+      expect(api.calls.map((call) => call.language)).toEqual(['uk', 'en']);
+      return fixture;
+    }
+
+    it('shows "Loading…" under the disabled "Почати" at once and the cold start hint at 5 s, not at 4.9 s', async () => {
+      const fixture = await reloading();
+
+      expect(topicTitles(fixture)).toEqual(['Тема A', 'Тема B', 'Тема C']);
+      expect(startButton(fixture)!.disabled).toBe(true);
+      expect(afterStart(fixture)).toEqual(['Loading…']);
+
+      await settle(fixture, 4900);
+      expect(afterStart(fixture)).toEqual(['Loading…']);
+
+      await settle(fixture, 100);
+      expect(afterStart(fixture)).toEqual(['Loading…', SLOW_EN]);
+      // Once on the page: the block of the first load is not rendered next to it.
+      expect(text(fixture).split('Loading…')).toHaveLength(2);
+      expect(text(fixture).split(SLOW_EN)).toHaveLength(2);
+
+      api.answer(1, { fields: [languageField('en')] });
+      await settle(fixture);
+
+      expect(afterStart(fixture)).toEqual([]);
+      expect(text(fixture)).not.toContain('Loading…');
+      expect(text(fixture)).not.toContain(SLOW_EN);
+      expect(topicTitles(fixture)).toEqual(['Topic A', 'Topic B', 'Topic C']);
+      expect(startButton(fixture)!.disabled).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('a reload answered within 5 s drops "Loading…", never shows the hint and cancels its timer', async () => {
+      const fixture = await reloading();
+      await settle(fixture, 1000);
+      expect(afterStart(fixture)).toEqual(['Loading…']);
+
+      api.answer(1, { fields: [languageField('en')] });
+      await settle(fixture, 1);
+      expect(vi.getTimerCount()).toBe(0);
+
+      await settle(fixture, 10_000);
+      expect(afterStart(fixture)).toEqual([]);
+      expect(text(fixture)).not.toContain(SLOW_EN);
+    });
+  });
 });

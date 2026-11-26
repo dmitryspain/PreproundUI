@@ -60,9 +60,10 @@ export class Setup {
   protected readonly slowCatalog = signal(false);
   /**
    * A catalog request has no answer yet. After a language switch the previous catalog stays on screen
-   * meanwhile, but no test starts from it: its titles would be in the other language.
+   * meanwhile, but no test starts from it: its titles would be in the other language. So the wait is shown
+   * by "Почати", with the cold start hint as on the first load.
    */
-  private readonly catalogLoading = signal(false);
+  protected readonly catalogLoading = signal(false);
 
   protected readonly fieldId = signal<string | null>(null);
   protected readonly directionId = signal<string | null>(null);

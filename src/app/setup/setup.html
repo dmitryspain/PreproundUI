@@ -241,6 +241,13 @@
   } @else {
     <p class="muted">{{ 'setup.emptyCatalog' | t }}</p>
   }
+  <!-- A reload after a language switch: the previous catalog stays, so the wait shows here, by "Почати". -->
+  @if (catalogLoading()) {
+    <p class="muted">{{ 'common.loading' | t }}</p>
+    @if (slowCatalog()) {
+      <p class="muted">{{ 'setup.slowCatalog' | t }}</p>
+    }
+  }
 } @else {
   <p class="muted">{{ 'common.loading' | t }}</p>
   @if (slowCatalog()) {
