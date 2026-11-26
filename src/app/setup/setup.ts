@@ -1,18 +1,8 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { Observable, Subject, catchError, map, merge, of, switchMap, takeWhile, timer } from 'rxjs';
-import { ApiService, errorText } from '../core/api.service';
-import { SECONDS_PER_QUESTION, SLOW_CATALOG_HINT_MS } from '../core/config';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { errorText } from '../core/api.service';
+import { CatalogService } from '../core/catalog.service';
+import { SECONDS_PER_QUESTION } from '../core/config';
 import {
   DEFAULT_QUESTIONS,
   MAX_QUESTIONS,
@@ -24,13 +14,9 @@ import {
   maxFor,
   validate,
 } from '../core/distribution';
-import { I18n } from '../core/i18n/i18n.service';
-import { LanguageId } from '../core/i18n/languages';
 import { RichPipe, TPipe, TpPipe } from '../core/i18n/pipes';
-import { MEDIA } from '../core/media';
 import { Catalog, Level, TestSetup, Topic } from '../core/models';
 import { TestSessionService } from '../core/test-session.service';
-import { StackPick, StackTable } from './stack-table/stack-table';
 
 /** A topic picked for the test; `max` follows the selected levels, 0 makes the topic inactive. */
 interface TopicRow {
@@ -39,46 +25,35 @@ interface TopicRow {
   count: number;
 }
 
-/** What one catalog request brings: the cold start hint while it waits, then its answer. */
-type CatalogEvent =
-  { kind: 'slow' } | { kind: 'loaded'; catalog: Catalog } | { kind: 'failed'; message: string };
-
-/** Start page: the user builds a test from the catalog (spec 3.1). */
+/** `/setup`: the user builds a test from the catalog (spec 3.1); `?stack=<id>` comes from the start page's table. */
 @Component({
-  imports: [TPipe, TpPipe, RichPipe, StackTable],
+  imports: [TPipe, TpPipe, RichPipe, RouterLink],
   selector: 'app-setup',
   styleUrl: './setup.scss',
   templateUrl: './setup.html',
 })
 export class Setup {
-  private readonly api = inject(ApiService);
+  private readonly catalogs = inject(CatalogService);
   private readonly session = inject(TestSessionService);
   private readonly router = inject(Router);
-  private readonly i18n = inject(I18n);
-  private readonly media = inject(MEDIA);
 
-  /** The form's first step: "Take a test" in the stack table scrolls to it. */
-  private readonly stackStep = viewChild<ElementRef<HTMLElement>>('stackStep');
-
-  /** One per catalog request; a new one drops the answer to the previous, so the last language chosen wins. */
-  private readonly catalogRequests = new Subject<void>();
-  /** Language of the last catalog request: a switch to another one loads the catalog again. */
-  private requestedLanguage: LanguageId | null = null;
+  /** The stack of `?stack=`, put into the form by the first catalog; taken once, as the form keeps the choice. */
+  private pendingStackId = inject(ActivatedRoute).snapshot.queryParamMap.get('stack');
 
   protected readonly minQuestions = MIN_QUESTIONS;
   protected readonly maxQuestions = MAX_QUESTIONS;
 
   /** `null` while loading and after a failed load (then `loadError` is set). */
-  protected readonly catalog = signal<Catalog | null>(null);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly catalog = this.catalogs.catalog;
+  protected readonly loadError = this.catalogs.error;
   /** The catalog takes longer than `SLOW_CATALOG_HINT_MS`; shown only while it still loads. */
-  protected readonly slowCatalog = signal(false);
+  protected readonly slowCatalog = this.catalogs.slow;
   /**
    * A catalog request has no answer yet. After a language switch the previous catalog stays on screen
    * meanwhile, but no test starts from it: its titles would be in the other language. So the wait is shown
    * by "Почати", with the cold start hint as on the first load.
    */
-  protected readonly catalogLoading = signal(false);
+  protected readonly catalogLoading = this.catalogs.loading;
 
   protected readonly fieldId = signal<string | null>(null);
   protected readonly directionId = signal<string | null>(null);
@@ -99,20 +74,6 @@ export class Setup {
     () => this.catalog()?.fields.find((field) => field.id === this.fieldId()) ?? null,
   );
   protected readonly levels = computed(() => byRank(this.field()?.levels ?? []));
-  /** Numbers for the hero's notes: what the catalog holds in the language on screen. */
-  protected readonly stats = computed(() => {
-    const field = this.field();
-    if (!field) {
-      return null;
-    }
-    // Only topics with questions in this language count: an untranslated topic is not on offer.
-    const perTopic = field.topics
-      .map((topic) => Object.values(topic.questionCounts).reduce((a, b) => a + b, 0))
-      .filter((n) => n > 0);
-    const questions = perTopic.reduce((a, b) => a + b, 0);
-    const stacks = field.directions.reduce((sum, direction) => sum + direction.stacks.length, 0);
-    return questions > 0 ? { questions, topics: perTopic.length, stacks } : null;
-  });
   protected readonly selectedLevels = computed(() => new Set(this.levelIds()));
   protected readonly direction = computed(
     () => this.field()?.directions.find((direction) => direction.id === this.directionId()) ?? null,
@@ -168,39 +129,18 @@ export class Setup {
   });
 
   constructor() {
-    this.catalogRequests
-      .pipe(
-        switchMap(() => this.fetchCatalog()),
-        takeUntilDestroyed(),
-      )
-      .subscribe((event) => {
-        switch (event.kind) {
-          case 'slow':
-            this.slowCatalog.set(true);
-            break;
-          case 'loaded':
-            this.catalogLoading.set(false);
-            this.applyCatalog(event.catalog);
-            break;
-          case 'failed':
-            // The same state as a failed first load, in the language of this request.
-            this.catalogLoading.set(false);
-            this.catalog.set(null);
-            this.loadError.set(event.message);
-            break;
-        }
-      });
-    // Sent at once, not from the effect below: the request starts together with the page.
-    this.requestCatalog();
+    // The catalog in the language on screen (spec 3.7), requested together with the page.
+    this.catalogs.use();
 
-    // The catalog in the language on screen (spec 3.7): the API takes the language of the moment of the request.
+    // Every catalog that comes, kept or loaded, in whatever language: the form follows it by id.
     effect(() => {
-      const language = this.i18n.language();
-      untracked(() => {
-        if (language !== this.requestedLanguage) {
-          this.requestCatalog();
-        }
-      });
+      const catalog = this.catalog();
+      if (catalog) {
+        untracked(() => {
+          this.applyCatalog(catalog);
+          this.applyStackParam(catalog);
+        });
+      }
     });
   }
 
@@ -234,20 +174,6 @@ export class Setup {
     this.setTopics(
       stack.topicIds.map((id) => topics.get(id)).filter((topic): topic is Topic => !!topic),
     );
-  }
-
-  /** The stack table's button: the same steps as picking the direction and the stack in the form's selects. */
-  protected takeTest(pick: StackPick): void {
-    this.selectDirection(pick.directionId);
-    this.selectStack(pick.stackId);
-    const step = this.stackStep()?.nativeElement;
-    // jsdom has no scrollIntoView.
-    if (step && typeof step.scrollIntoView === 'function') {
-      step.scrollIntoView({
-        behavior: this.media.prefersReducedMotion() ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
   }
 
   protected addTopic(topic: Topic): void {
@@ -331,29 +257,29 @@ export class Setup {
     }
   }
 
-  /** A new request clears the error of the previous one, so whatever comes next is in the language on screen. */
-  private requestCatalog(): void {
-    this.requestedLanguage = this.i18n.language();
-    this.catalogLoading.set(true);
-    this.slowCatalog.set(false);
-    this.loadError.set(null);
-    this.catalogRequests.next();
-  }
-
   /**
-   * The answer to one request, with the cold start hint before it if it takes long. Completes with the answer,
-   * which cancels the hint's timer; a failure is an event too, so a later language switch can still load.
+   * The stack of `?stack=` with its direction, by the same steps as the selects; its field first if it is not
+   * the selected one. An unknown id leaves the form as it is.
    */
-  private fetchCatalog(): Observable<CatalogEvent> {
-    return merge(
-      timer(SLOW_CATALOG_HINT_MS).pipe(map((): CatalogEvent => ({ kind: 'slow' }))),
-      this.api.getCatalog().pipe(
-        map((catalog): CatalogEvent => ({ kind: 'loaded', catalog })),
-        catchError((error: unknown) =>
-          of<CatalogEvent>({ kind: 'failed', message: errorText(error) }),
-        ),
-      ),
-    ).pipe(takeWhile((event) => event.kind === 'slow', true));
+  private applyStackParam(catalog: Catalog): void {
+    const stackId = this.pendingStackId;
+    this.pendingStackId = null;
+    if (!stackId) {
+      return;
+    }
+    for (const field of catalog.fields) {
+      const direction = field.directions.find((candidate) =>
+        candidate.stacks.some((stack) => stack.id === stackId),
+      );
+      if (direction) {
+        if (field.id !== this.fieldId()) {
+          this.selectField(field.id);
+        }
+        this.selectDirection(direction.id);
+        this.selectStack(stackId);
+        return;
+      }
+    }
   }
 
   /**
@@ -361,7 +287,6 @@ export class Setup {
    * the same catalog in another language (spec 3.7): the choice is kept by id, only titles and maxima change.
    */
   private applyCatalog(catalog: Catalog): void {
-    this.catalog.set(catalog);
     const field = catalog.fields.find((candidate) => candidate.id === this.fieldId());
     if (!field) {
       // With a single field its step is hidden, so it has to be selected for the user.

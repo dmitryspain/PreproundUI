@@ -57,6 +57,13 @@ export const ACCENT_PRESETS: readonly { id: AccentId; hue: number }[] = [
   { id: 'raspberry', hue: 350 },
 ];
 
+/**
+ * What a new visitor gets, and what a missing or broken field of the saved prefs falls back to (owner's call,
+ * PRP-034): Aurora with the raspberry accent. `public/theme-init.js` repeats both values: keep them in sync.
+ */
+export const DEFAULT_THEME: ThemeChoice = 'aurora';
+export const DEFAULT_ACCENT: number = 350;
+
 /** Dictionary key of the accent's name. */
 export function accentNameKey(id: AccentId): `accent.${AccentId}` {
   return `accent.${id}`;

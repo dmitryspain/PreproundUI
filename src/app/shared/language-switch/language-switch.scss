@@ -2,57 +2,55 @@
   display: contents;
 }
 
-// A segmented pill: the pressed language slides into a raised chip.
+// Two separate buttons, as in the PRP-033 mock-up: no shared pill, no raised chip.
 .switch-group {
   display: inline-flex;
-  padding: 3px;
-  border: var(--edge-w) solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-2);
+  gap: 2px;
 }
 
 .option {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
+  height: 34px;
   padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: 0;
   background: transparent;
   color: var(--ink-3);
-  font: inherit;
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
-    background var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease),
-    box-shadow var(--dur-1) var(--ease);
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
 
   &:hover {
     color: var(--ink);
   }
 
+  &:focus-visible {
+    border-radius: 0;
+  }
+
   &.active {
-    background: var(--surface);
+    border-color: var(--ink);
     color: var(--ink);
-    box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
   }
 
   &:not(.active) .flag {
-    opacity: 0.6;
-    filter: saturate(0.6);
+    opacity: 0.55;
+    filter: saturate(0.7);
   }
 }
 
 .flag {
   display: block;
-  width: 20px;
-  height: 14px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+  flex-shrink: 0;
+  width: 18px;
+  height: 12px;
   transition:
     opacity var(--dur-1) var(--ease),
     filter var(--dur-1) var(--ease);

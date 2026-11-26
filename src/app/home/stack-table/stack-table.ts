@@ -34,7 +34,7 @@ interface Group {
   places: { narrow: boolean }[];
 }
 
-/** The stack and its direction that "Take a test" puts into the form. */
+/** The stack and its direction that "Take a test" hands over to the setup page. */
 export interface StackPick {
   directionId: string;
   stackId: string;
@@ -42,7 +42,8 @@ export interface StackPick {
 
 /**
  * The start page's "periodic table": a cell per stack, grouped by direction, and a panel with the topics of the
- * selected one. Hover, focus and click select a cell; the panel's button hands the stack over to the form.
+ * selected one. Only a click (or Enter / Space) selects a cell, so passing over the table never changes the stack;
+ * the panel's button hands the stack over to the setup page.
  */
 @Component({
   imports: [TPipe, RichPipe],
@@ -52,7 +53,7 @@ export interface StackPick {
 })
 export class StackTable {
   readonly field = input.required<Field>();
-  /** The stack of the form, selected at first; the first stack when the form has none. */
+  /** The stack selected at first; the first stack without one. */
   readonly stackId = input<string | null>(null);
 
   readonly takeTest = output<StackPick>();
@@ -78,7 +79,7 @@ export class StackTable {
 
   private readonly cells = computed(() => this.groups().flatMap((group) => group.cells));
 
-  /** Follows the form's stack whenever that changes; hover, focus and click move it in between. */
+  /** Follows `stackId` whenever that changes; a click moves it in between. */
   protected readonly selectedId = linkedSignal(() => this.stackId());
 
   protected readonly selected = computed((): Cell | null => {

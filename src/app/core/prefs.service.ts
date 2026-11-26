@@ -10,7 +10,15 @@ import {
 } from './i18n/languages';
 import { MEDIA } from './media';
 import { AppStorage, STORAGE } from './storage';
-import { AUTO_DARK, AUTO_LIGHT, THEMES, ThemeChoice, ThemeId } from './themes';
+import {
+  AUTO_DARK,
+  AUTO_LIGHT,
+  DEFAULT_ACCENT,
+  DEFAULT_THEME,
+  THEMES,
+  ThemeChoice,
+  ThemeId,
+} from './themes';
 
 /** Where the preferences live. `public/theme-init.js` reads the same key and shape before Angular starts. */
 export const PREFS_KEY = 'prepround.prefs.v1';
@@ -200,14 +208,17 @@ export class PrefsService {
   }
 }
 
-/** Anything unknown falls back to the default: a broken or foreign value must not break the app. */
+/**
+ * Anything missing or unknown falls back to the default: a broken or foreign value must not break the app.
+ * A saved `auto` and a saved `accent: null` are the user's choices, so they stay.
+ */
 function read(storage: AppStorage): StoredPrefs {
   const stored = storage.get<unknown>(PREFS_KEY);
   const raw: Partial<Record<keyof StoredPrefs, unknown>> =
     typeof stored === 'object' && stored !== null ? stored : {};
   return {
-    theme: isThemeChoice(raw.theme) ? raw.theme : 'auto',
-    accent: isHue(raw.accent) ? raw.accent : null,
+    theme: isThemeChoice(raw.theme) ? raw.theme : DEFAULT_THEME,
+    accent: raw.accent === null ? null : isHue(raw.accent) ? raw.accent : DEFAULT_ACCENT,
     language: isLanguageId(raw.language) ? raw.language : undefined,
   };
 }

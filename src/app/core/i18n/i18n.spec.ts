@@ -206,9 +206,15 @@ describe('English pages', () => {
     await fixture.whenStable();
   }
 
-  it('/ has no Cyrillic, also with the field step, a stack, the topic search, a total out of range and the hint', async () => {
+  it('/ has no Cyrillic', async () => {
     await go('/');
-    expect(page().querySelector('h2.section-title')?.textContent?.trim()).toBe('Test setup');
+    expect(page().querySelector('app-stack-table')).not.toBeNull();
+    expect(cyrillicIn(page())).toEqual([]);
+  });
+
+  it('/setup has no Cyrillic, also with the field step, a stack, the topic search, a total out of range and the hint', async () => {
+    await go('/setup');
+    expect(page().querySelector('h1.page-title')?.textContent?.trim()).toBe('Test setup');
     expect(cyrillicIn(page())).toEqual([]);
 
     await choose(1, 'backend');

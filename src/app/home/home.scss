@@ -1,0 +1,66 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+// The hero and the stack table take the wide shell; the messages keep to the reading column, centred.
+:host > :not(.hero, app-stack-table) {
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+app-stack-table {
+  margin-bottom: var(--sp-5);
+}
+
+// ---- hero: a poster headline and a few "code comments" with the catalog's numbers ----
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  padding: var(--sp-6) 0 var(--sp-5);
+  animation: hero-in var(--dur-3) var(--ease) both;
+}
+
+// About 64px on a desktop, as in the mock-up, and 40px on a phone.
+.hero-title {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.hero-accent {
+  color: var(--accent-text);
+}
+
+.hero-notes {
+  display: flex;
+  flex-direction: column;
+  max-width: 24rem;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    animation: none;
+  }
+}

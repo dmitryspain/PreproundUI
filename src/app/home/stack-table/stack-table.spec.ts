@@ -164,11 +164,38 @@ describe('StackTable', () => {
     expect(panelTitle(fixture)).toBe('Stack One');
   });
 
-  it.each(['mouseenter', 'focus', 'click'])('%s on a cell selects it and the panel shows it', async (event) => {
+  it.each(['mouseenter', 'focus'])('%s on a cell changes nothing (PRP-034)', async (event) => {
+    const fixture = await render();
+
+    cell(fixture, 'Third').dispatchEvent(new Event(event));
+    await fixture.whenStable();
+
+    expect(pressed(fixture)).toEqual(['true', 'false', 'false']);
+    expect(panelTitle(fixture)).toBe('Stack One');
+  });
+
+  it('after a click, passing the pointer or Tab over other cells keeps the clicked stack (PRP-034)', async () => {
+    const fixture = await render();
+    cell(fixture, 'Third').click();
+    await fixture.whenStable();
+
+    cell(fixture, 'Stack One').dispatchEvent(new Event('mouseenter'));
+    cell(fixture, '.Rust lang').focus();
+    cell(fixture, '.Rust lang').dispatchEvent(new Event('focus'));
+    await fixture.whenStable();
+
+    expect(pressed(fixture)).toEqual(['false', 'false', 'true']);
+    expect(panelTitle(fixture)).toBe('Third');
+    expect(squash(panel(fixture).querySelector('button.cta')?.textContent)).toBe(
+      'Скласти тест: Third→',
+    );
+  });
+
+  it('a click on a cell selects it and the panel shows it', async () => {
     const fixture = await render();
     expect(panelTitle(fixture)).toBe('Stack One');
 
-    cell(fixture, 'Third').dispatchEvent(new Event(event));
+    cell(fixture, 'Third').click();
     await fixture.whenStable();
 
     expect(pressed(fixture)).toEqual(['false', 'false', 'true']);
@@ -204,7 +231,7 @@ describe('StackTable', () => {
 
   it('"Скласти тест" hands over the selected stack and its direction', async () => {
     const fixture = await render();
-    cell(fixture, '.Rust lang').dispatchEvent(new Event('mouseenter'));
+    cell(fixture, '.Rust lang').click();
     await fixture.whenStable();
 
     const button = panel(fixture).querySelector<HTMLButtonElement>('button.cta')!;

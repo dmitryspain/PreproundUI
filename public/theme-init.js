@@ -17,8 +17,12 @@
 
   var root = document.documentElement;
   var theme = prefs.theme;
-  if (theme !== 'aurora' && theme !== 'daylight' && theme !== 'terminal') {
-    // "auto", or anything unknown: dark system -> Aurora, light -> Daylight (AUTO_DARK / AUTO_LIGHT in themes.ts)
+  if (theme !== 'auto' && theme !== 'aurora' && theme !== 'daylight' && theme !== 'terminal') {
+    // Missing or unknown: the default theme, in sync with DEFAULT_THEME in src/app/core/themes.ts.
+    theme = 'aurora';
+  }
+  if (theme === 'auto') {
+    // Dark system -> Aurora, light -> Daylight (AUTO_DARK / AUTO_LIGHT in themes.ts)
     var dark =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -27,7 +31,13 @@
   root.setAttribute('data-theme', theme);
 
   var accent = prefs.accent;
-  if (typeof accent === 'number' && isFinite(accent) && accent >= 0 && accent <= 360) {
+  // A saved null keeps the theme's own accent; missing or unknown gets the default one,
+  // in sync with DEFAULT_ACCENT in src/app/core/themes.ts.
+  var hue = typeof accent === 'number' && isFinite(accent) && accent >= 0 && accent <= 360;
+  if (accent !== null && !hue) {
+    accent = 350;
+  }
+  if (accent !== null) {
     root.style.setProperty('--accent-h-user', String(accent));
   }
 })();

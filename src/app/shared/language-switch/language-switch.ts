@@ -7,9 +7,9 @@ import { TPipe } from '../../core/i18n/pipes';
 const CODES: Record<LanguageId, string> = { uk: 'UA', en: 'EN' };
 
 /**
- * The language switch of the header: a segmented pill with every language of the build, each a flag and a short
- * mark; the language on screen is pressed. The full name, in its own language, is the accessible name.
- * A single-language build shows nothing.
+ * The language switch of the header: a square-cornered button per language of the build, each a flag and a short
+ * mark (the PRP-033 mock-up); the language on screen is pressed. The full name, in its own language, is
+ * the accessible name. A single-language build shows nothing.
  */
 @Component({
   imports: [TPipe],

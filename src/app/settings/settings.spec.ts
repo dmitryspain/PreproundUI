@@ -102,15 +102,16 @@ describe('Settings', () => {
     ]);
   });
 
-  it('marks auto as checked when nothing is saved', async () => {
+  it('marks Aurora and «Малиновий» as checked when nothing is saved (PRP-034)', async () => {
     const page = await render();
 
     expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'false',
-      'false',
       'true',
+      'false',
+      'false',
+      'false',
     ]);
+    expect(pressed(page)).toEqual(['Малиновий']);
   });
 
   it('picks Terminal on click and moves the check to it', async () => {
@@ -127,7 +128,7 @@ describe('Settings', () => {
       'true',
       'false',
     ]);
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: null });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: 350 });
   });
 
   it('passes the click point to the theme switch', async () => {
@@ -142,7 +143,7 @@ describe('Settings', () => {
   });
 
   it('has a reset and eight named accents; Смарагд sets 160 and is the only one pressed', async () => {
-    const page = await render();
+    const page = await render({ theme: 'auto', accent: null });
     const buttons = accentButtons(page);
 
     expect(buttons).toHaveLength(9);
@@ -194,7 +195,7 @@ describe('Settings', () => {
   });
 
   it('follows the system theme with the slider while on auto', async () => {
-    const page = await render();
+    const page = await render({ theme: 'auto', accent: null });
     expect(slider(page).value).toBe(String(DEFAULT_HUES.daylight));
 
     media.dark.set(true);
@@ -219,7 +220,7 @@ describe('Settings', () => {
 
     expect(prefs.accent()).toBe(42);
     expect(root.style.getPropertyValue('--accent-h-user')).toBe('42');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'auto', accent: 42 });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 42 });
     expect(pressed(page)).toEqual([]);
   });
 });

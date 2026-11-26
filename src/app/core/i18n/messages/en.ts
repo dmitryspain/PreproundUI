@@ -11,7 +11,7 @@ export const en: Record<MessageKey, Message> = {
   'language.uk': 'Українська',
   'language.en': 'English',
 
-  /* ---- setup (/) ---- */
+  /* ---- home (/) and setup (/setup) ---- */
   'setup.title': 'Test setup',
   'setup.hero.line1': 'The periodic',
   'setup.hero.line2': 'table of',
@@ -20,7 +20,7 @@ export const en: Record<MessageKey, Message> = {
   'setup.hero.questions': { one: '{n} question', other: '{n} questions' },
   'setup.hero.topics': { one: '{n} topic', other: '{n} topics' },
   'setup.hero.stacks': { one: '{n} stack', other: '{n} stacks' },
-  'setup.hero.pick': '// Pick an element: its make-up is on the right.',
+  'setup.hero.pick': '// Pick an element to see what it is made of.',
   'setup.hero.flow': '// The test: a minute per question, then a breakdown by topic.',
   'setup.table.label': 'Stacks by track',
   'setup.table.legend': 'number · questions · symbol · stack',
@@ -29,6 +29,7 @@ export const en: Record<MessageKey, Message> = {
   'setup.table.levels': 'levels: **{levels}**',
   'setup.table.soon': 'soon',
   'setup.table.takeTest': 'Take a test: {stack}',
+  'setup.backToTable': 'Back to the stack table',
   'setup.stackStep.title': 'Track and stack',
   'setup.stackStep.sub': 'A stack fills in its own topics, and you can add any other topic.',
   'setup.field': 'Field',

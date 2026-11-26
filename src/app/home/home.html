@@ -1,0 +1,41 @@
+<header class="hero">
+  <h1 class="hero-title">
+    <span>{{ 'setup.hero.line1' | t }}</span>
+    <span>{{ 'setup.hero.line2' | t }}</span>
+    <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
+  </h1>
+  <p class="hero-notes">
+    @if (stats(); as stats) {
+      @let stacks = stats.stacks | tp: 'setup.hero.stacks';
+      @let topics = stats.topics | tp: 'setup.hero.topics';
+      @let questions = stats.questions | tp: 'setup.hero.questions';
+      <span>{{ 'setup.hero.stats' | t: { stacks, topics, questions } }}</span>
+    }
+    @if (field()) {
+      <span>{{ 'setup.hero.pick' | t }}</span>
+    }
+    <span>{{ 'setup.hero.flow' | t }}</span>
+  </p>
+</header>
+
+@if (loadError(); as message) {
+  <p class="callout error" role="alert">{{ message }}</p>
+} @else if (catalog()) {
+  @if (field(); as field) {
+    <app-stack-table [field]="field" (takeTest)="takeTest($event)" />
+  } @else {
+    <p class="muted">{{ 'setup.emptyCatalog' | t }}</p>
+  }
+  <!-- A reload after a language switch: the previous catalog stays on screen meanwhile. -->
+  @if (catalogLoading()) {
+    <p class="muted">{{ 'common.loading' | t }}</p>
+    @if (slowCatalog()) {
+      <p class="muted">{{ 'setup.slowCatalog' | t }}</p>
+    }
+  }
+} @else {
+  <p class="muted">{{ 'common.loading' | t }}</p>
+  @if (slowCatalog()) {
+    <p class="muted">{{ 'setup.slowCatalog' | t }}</p>
+  }
+}

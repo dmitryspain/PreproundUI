@@ -14,7 +14,7 @@ export const uk = {
   'language.uk': 'Українська',
   'language.en': 'English',
 
-  /* ---- setup (/) ---- */
+  /* ---- home (/) and setup (/setup) ---- */
   'setup.title': 'Налаштування тесту',
   'setup.hero.line1': 'Періодична',
   'setup.hero.line2': 'таблиця',
@@ -33,7 +33,7 @@ export const uk = {
     many: '{n} стеків',
     other: '{n} стека',
   },
-  'setup.hero.pick': '// Оберіть елемент: праворуч його склад.',
+  'setup.hero.pick': '// Оберіть елемент, щоб побачити його склад.',
   'setup.hero.flow': '// Тест: хвилина на питання, потім розбір по темах.',
   'setup.table.label': 'Стеки за напрямами',
   'setup.table.legend': 'номер · питань · символ · стек',
@@ -42,6 +42,7 @@ export const uk = {
   'setup.table.levels': 'рівні: **{levels}**',
   'setup.table.soon': 'скоро',
   'setup.table.takeTest': 'Скласти тест: {stack}',
+  'setup.backToTable': 'До таблиці стеків',
   'setup.stackStep.title': 'Напрям і стек',
   'setup.stackStep.sub': 'Стек підставить свої теми, а додати можна будь-яку.',
   'setup.field': 'Галузь',
