@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TPipe } from './core/i18n/pipes';
+import { keepApiAwake } from './core/keep-alive';
 import { PrefsService } from './core/prefs.service';
 import { TestSessionService } from './core/test-session.service';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
@@ -17,5 +18,6 @@ export class App {
   constructor() {
     // Created with the shell, so the chosen theme, accent and language apply on every route, not only on /settings.
     inject(PrefsService);
+    keepApiAwake();
   }
 }

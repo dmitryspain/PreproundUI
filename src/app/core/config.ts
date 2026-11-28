@@ -18,3 +18,9 @@ export const SLOW_CATALOG_HINT_MS = 5000;
 
 /** At most this many ids go to `excludeQuestionIds` (spec 5.2); the API rejects a longer list. */
 export const MAX_EXCLUDED_QUESTIONS = 10_000;
+
+/**
+ * How often an open, visible tab pings the API. The free host sleeps after 15 idle minutes (ADR 005), and answers
+ * are checked on the device, so a long test alone sends nothing and the next start would wait for it to wake up.
+ */
+export const KEEP_ALIVE_INTERVAL_MS = 10 * 60_000;
