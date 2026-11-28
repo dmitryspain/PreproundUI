@@ -1,6 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';
+import { HistoryStore } from './core/history.store';
 import { TestSessionService } from './core/test-session.service';
+import { HistoryList } from './history/history-list';
+import { HistoryResult, historyId } from './history/history-result';
 import { Home } from './home/home';
 import { Result } from './result/result';
 import { Settings } from './settings/settings';
@@ -31,11 +34,18 @@ export const leaveTest: CanDeactivateFn<TestRun> = async (component) => {
 const hasResult: CanActivateFn = () =>
   inject(TestSessionService).result() !== null || inject(Router).createUrlTree(['/']);
 
+/** An entry that is not kept (a deleted one, a cleared history, a typo) sends to the list instead. */
+const historyEntryExists: CanActivateFn = (route) =>
+  inject(HistoryStore).find(historyId(route.paramMap.get('id'))) !== null ||
+  inject(Router).createUrlTree(['/history']);
+
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'setup', component: Setup },
   { path: 'test', component: TestRun, canActivate: [testInProgress], canDeactivate: [leaveTest] },
   { path: 'result', component: Result, canActivate: [hasResult] },
+  { path: 'history', component: HistoryList },
+  { path: 'history/:id', component: HistoryResult, canActivate: [historyEntryExists] },
   { path: 'settings', component: Settings },
   { path: '**', redirectTo: '' },
 ];

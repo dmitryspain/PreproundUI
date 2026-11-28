@@ -6,6 +6,7 @@ export const en: Record<MessageKey, Message> = {
   /* ---- shell ---- */
   'common.loading': 'Loading…',
   'nav.settings': 'Settings',
+  'nav.history': 'History',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -113,6 +114,20 @@ export const en: Record<MessageKey, Message> = {
   'result.onlyMistakes': 'Only mistakes ({n})',
   'result.questionMeta': 'Question {number} · {topic} · {level}',
   'result.noMistakes': 'No mistakes.',
+  'result.saveFailed': 'Could not save the result on this device.',
+
+  /* ---- history (/history, /history/:id) ---- */
+  'history.eyebrow': 'Your tests',
+  'history.title': 'History',
+  'history.sub': 'Kept only on this device.',
+  'history.empty': 'The history is empty.',
+  'history.entryTitle': 'Result',
+  'history.back': 'Back to history',
+  'history.clear': 'Clear history',
+  'history.clearQuestion':
+    'Clear the history? The results and the list of questions already seen will be deleted from this device.',
+  'history.clearConfirm': 'Clear',
+  'history.clearCancel': 'Cancel',
 
   /* ---- settings (/settings) ---- */
   'settings.eyebrow': 'Personalization',

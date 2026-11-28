@@ -41,6 +41,7 @@ describe('App header', () => {
         provideRouter([
           { path: '', component: Blank },
           { path: 'settings', component: Blank },
+          { path: 'history', component: Blank },
         ]),
         { provide: TestSessionService, useValue: { inProgress } },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
@@ -55,14 +56,24 @@ describe('App header', () => {
       text: link.getAttribute('aria-label') ?? link.textContent?.trim(),
     }));
 
-  it('links the logo home and «Налаштування» to /settings', async () => {
+  it('links the logo home, «Історія» to /history and «Налаштування» to /settings', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
 
     expect(links(fixture.nativeElement)).toEqual([
       { href: '/', text: 'Prepround' },
+      { href: '/history', text: 'Історія' },
       { href: '/settings', text: 'Налаштування' },
     ]);
+  });
+
+  it('marks «Історія» as the current page on /history', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/history');
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/history"]');
+    expect(link?.getAttribute('aria-current')).toBe('page');
   });
 
   it('marks «Налаштування» as the current page on /settings', async () => {
@@ -74,7 +85,7 @@ describe('App header', () => {
     expect(link?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('keeps only the logo link home while a test is in progress: no settings, no language switch; both come back after it', async () => {
+  it('keeps only the logo link home while a test is in progress: no history, no settings, no language switch; all come back after it', async () => {
     inProgress.set(true);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -88,6 +99,7 @@ describe('App header', () => {
     await fixture.whenStable();
     expect(links(page)).toEqual([
       { href: '/', text: 'Prepround' },
+      { href: '/history', text: 'Історія' },
       { href: '/settings', text: 'Налаштування' },
     ]);
     expect(page.querySelector('header app-language-switch')).not.toBeNull();

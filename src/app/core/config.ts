@@ -15,3 +15,6 @@ export const SECONDS_PER_QUESTION = 60;
  * and takes about a minute to wake up (ADR 005), which otherwise looks like a broken site.
  */
 export const SLOW_CATALOG_HINT_MS = 5000;
+
+/** At most this many ids go to `excludeQuestionIds` (spec 5.2); the API rejects a longer list. */
+export const MAX_EXCLUDED_QUESTIONS = 10_000;

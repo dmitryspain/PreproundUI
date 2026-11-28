@@ -1,0 +1,47 @@
+<header class="page-head">
+  <p class="eyebrow">{{ 'history.eyebrow' | t }}</p>
+  <h1 class="page-title">{{ 'history.title' | t }}</h1>
+  <p class="muted">{{ 'history.sub' | t }}</p>
+</header>
+
+@if (rows().length > 0) {
+  <ul class="entries">
+    @for (row of rows(); track row.id) {
+      <li>
+        <a class="card entry" [routerLink]="['/history', row.id]">
+          <span class="entry-text">
+            <span class="entry-date">{{ row.date }}</span>
+            <span class="entry-topics muted">{{ row.topics }}</span>
+          </span>
+          <span class="entry-percent pill pill-lg">{{ row.percent }}%</span>
+        </a>
+      </li>
+    }
+  </ul>
+
+  @if (clearing()) {
+    <div
+      #clearPanel
+      class="confirm card"
+      role="alertdialog"
+      aria-labelledby="clear-question"
+      tabindex="-1"
+    >
+      <p id="clear-question">{{ 'history.clearQuestion' | t }}</p>
+      <div class="pair">
+        <button type="button" class="btn btn-primary" (click)="confirmClear()">
+          {{ 'history.clearConfirm' | t }}
+        </button>
+        <button type="button" class="btn" (click)="cancelClear()">
+          {{ 'history.clearCancel' | t }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <button #clearButton type="button" class="btn btn-ghost clear" (click)="requestClear()">
+      {{ 'history.clear' | t }}
+    </button>
+  }
+} @else {
+  <p class="card empty muted">{{ 'history.empty' | t }}</p>
+}

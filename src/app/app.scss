@@ -77,7 +77,7 @@
   }
 }
 
-// The language switch and the settings link sit together at the right edge.
+// The language switch and the history and settings links sit together at the right edge.
 .header-actions {
   display: flex;
   align-items: center;
@@ -85,7 +85,7 @@
   min-width: 0;
 }
 
-// Settings as a plain gear icon; the name is its aria-label and tooltip.
+// History and settings as plain icons; the name is its aria-label and tooltip.
 .nav-icon {
   width: 44px;
   height: 44px;
@@ -111,6 +111,11 @@
   &.active {
     background: var(--surface-2);
   }
+}
+
+// The clock of the history turns back, not forward like the gear.
+.nav-history:hover svg {
+  transform: rotate(-45deg);
 }
 
 // As wide as the header; each page narrows itself to the reading column (`--content-max-width`) where it needs to.

@@ -1,0 +1,84 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  // The reading column inside the wide shell.
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.page-head {
+  margin-bottom: var(--sp-2);
+}
+
+.entries {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The whole card is the link: a big target on a phone.
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease);
+
+  &:hover {
+    border-color: var(--edge-strong);
+  }
+}
+
+.entry-text {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.entry-date {
+  font-weight: 650;
+}
+
+// Many topics wrap instead of widening the page.
+.entry-topics {
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.entry-percent {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.clear {
+  align-self: flex-start;
+  color: var(--ink-2);
+}
+
+.confirm {
+  display: grid;
+  gap: var(--sp-3);
+  border-color: color-mix(in oklab, var(--warn) 50%, transparent);
+  background-image: linear-gradient(var(--warn-soft), var(--warn-soft));
+
+  // Takes the focus when it opens; the panel itself is not a control, so no focus ring around it.
+  &:focus {
+    outline: none;
+  }
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+
+  > .btn {
+    flex: 1 1 9rem;
+  }
+}

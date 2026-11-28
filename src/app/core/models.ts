@@ -155,3 +155,36 @@ export interface TestResult {
   /** From the start of the test to its end; never more than the timer allows. */
   elapsedMs: number;
 }
+
+/** One answer of a history entry; `selectedKeys` is empty for a question left without an answer. */
+export interface HistoryAnswer {
+  questionId: string;
+  selectedKeys: number[];
+}
+
+/** The settings of a finished test as history keeps them: only ids and numbers, so no language (spec 3.5). */
+export interface HistorySetup {
+  fieldId: string;
+  /** In scale order. */
+  levelIds: string[];
+  /** Topics that had questions in the test, in the order of the setup. */
+  topics: TestTopicRequest[];
+  timerEnabled: boolean;
+}
+
+/** A finished test kept on the device under `prepround.history.v1` (spec 3.5). */
+export interface HistoryEntry {
+  /** `CLOCK.now()` when the test was finished, in milliseconds; the id of `/history/:id`. */
+  id: number;
+  /** The same moment as an ISO string in UTC (ends with `Z`). */
+  finishedAt: string;
+  setup: HistorySetup;
+  correct: number;
+  total: number;
+  percent: number;
+  elapsedMs: number;
+  /** Weakest topic first, as `breakdownByTopic` orders them. */
+  topics: TopicScore[];
+  /** Every question of the test, in the order of the test. */
+  answers: HistoryAnswer[];
+}

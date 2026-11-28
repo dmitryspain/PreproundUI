@@ -107,17 +107,21 @@ describe('Result page', () => {
   let errors: RecordingErrorHandler;
   let harness: RouterTestingHarness;
   let sessions: TestSessionService;
+  let storage: MemoryStorage;
 
   beforeEach(async () => {
     api = new FakeApi();
     clock = new FakeClock();
     errors = new RecordingErrorHandler();
+    // A fresh device per test: history and "already seen" of one test must not leak into the next.
+    storage = new MemoryStorage();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         { provide: ApiService, useValue: api },
         { provide: CLOCK, useValue: clock },
         { provide: ErrorHandler, useValue: errors },
+        { provide: STORAGE, useValue: storage },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
       ],
     });
@@ -251,7 +255,7 @@ describe('Result page', () => {
     ).toBe(true);
   });
 
-  it('"Пройти ще раз" sends the same body as the first createTest and opens /test with the new test', async () => {
+  it('"Пройти ще раз" sends the same body as the first createTest plus every question of that test as seen, and opens /test with the new test', async () => {
     await finish({ a1: [0] });
     const second: Test = { questions: [question('n1', 'topic-a'), question('n2', 'topic-b')] };
     api.reply = () => of(second);
@@ -260,8 +264,10 @@ describe('Result page', () => {
     await settle();
 
     expect(api.requests).toHaveLength(2);
-    expect(api.requests[1]).toStrictEqual(api.requests[0]);
-    expect(api.requests[1].excludeQuestionIds).toEqual([]);
+    // PRP-012: the retake goes through start, so it excludes all questions just shown, answered or not.
+    expect(api.requests[0].excludeQuestionIds).toEqual([]);
+    expect([...api.requests[1].excludeQuestionIds].sort()).toEqual(['a1', 'a2', 'b1', 'b2', 'c1']);
+    expect({ ...api.requests[1], excludeQuestionIds: [] }).toStrictEqual(api.requests[0]);
     expect(url()).toBe('/test');
     expect(sessions.result()).toBeNull();
     expect(sessions.session()?.test).toBe(second);
@@ -316,6 +322,36 @@ describe('Result page', () => {
     expect(url()).toBe('/test');
   });
 
+  it('a result kept in the history shows no storage warning', async () => {
+    await finish({ a1: [0] });
+
+    expect(page().querySelector('.callout.warn')).toBeNull();
+    expect(storage.values.has('prepround.history.v1')).toBe(true);
+  });
+
+  it('STORAGE.set returning false: /result still renders the result and says it was not saved', async () => {
+    storage.failSet = true;
+
+    await finish({ a1: [0] });
+
+    expect(url()).toBe('/result');
+    expect(page().querySelector('.count')?.textContent?.trim()).toBe('1 з 5');
+    expect(page().querySelector('.callout.warn[role=status]')?.textContent?.trim()).toBe(
+      'Не вдалося зберегти результат на пристрої.',
+    );
+  });
+
+  it('the storage warning goes away with the next test: "Пройти ще раз" after a failed save', async () => {
+    storage.failSet = true;
+    await finish({});
+    storage.failSet = false;
+
+    retryButton().click();
+    await settle();
+
+    expect(sessions.saveFailed()).toBe(false);
+  });
+
   it('"Нові налаштування" opens /', async () => {
     await finish({});
 
@@ -333,12 +369,17 @@ describe('Result page', () => {
 /** Keeps the language choice of these tests away from the real localStorage of the other specs. */
 class MemoryStorage implements AppStorage {
   readonly values = new Map<string, unknown>();
+  /** Like a full or blocked localStorage: nothing is written and `set` says so. */
+  failSet = false;
 
   get<T>(key: string): T | null {
     return (this.values.get(key) as T | undefined) ?? null;
   }
 
   set(key: string, value: unknown): boolean {
+    if (this.failSet) {
+      return false;
+    }
     this.values.set(key, structuredClone(value));
     return true;
   }
@@ -515,7 +556,8 @@ describe('Result page: "Пройти ще раз" after a language switch (PRP-0
           { topicId: 'topic-a', count: 8 },
           { topicId: 'topic-b', count: 3 },
         ],
-        excludeQuestionIds: [],
+        // "Already seen" holds only ids, shared by every language (ADR 006): the Ukrainian test's question counts.
+        excludeQuestionIds: ['uk-1'],
       },
     ]);
     expect(sessions.session()?.field).toBe(english);

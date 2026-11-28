@@ -3,12 +3,14 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { CLOCK } from './clock';
-import { SECONDS_PER_QUESTION } from './config';
+import { MAX_EXCLUDED_QUESTIONS, SECONDS_PER_QUESTION } from './config';
 import { isActive } from './distribution';
-import { grade, score } from './grading';
+import { breakdownByTopic, grade, score } from './grading';
+import { HistoryStore } from './history.store';
 import { I18n } from './i18n/i18n.service';
 import { LanguageId } from './i18n/languages';
-import { Answers, Field, Test, TestRequest, TestResult, TestSetup } from './models';
+import { Answers, Field, HistoryEntry, Test, TestRequest, TestResult, TestSetup } from './models';
+import { SeenStore } from './seen.store';
 
 /** The test in progress, kept only in memory: a reload loses it (spec 3.2). */
 export interface TestSession {
@@ -24,11 +26,14 @@ export class TestSessionService {
   private readonly clock = inject(CLOCK);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
+  private readonly history = inject(HistoryStore);
+  private readonly seen = inject(SeenStore);
   private readonly current = signal<TestSession | null>(null);
   private readonly contentLanguage = signal<LanguageId | null>(null);
   /** `CLOCK.now()` when the current test was received. */
   private readonly startedAt = signal(0);
   private readonly outcome = signal<TestResult | null>(null);
+  private readonly historyFailed = signal(false);
 
   /** `null` until a test has been created. */
   readonly session = this.current.asReadonly();
@@ -41,6 +46,9 @@ export class TestSessionService {
 
   /** Result of the current test once it is finished; `null` while it is in progress. */
   readonly result = this.outcome.asReadonly();
+
+  /** The current result could not be kept in the history on this device; `/result` still shows it. */
+  readonly saveFailed = this.historyFailed.asReadonly();
 
   /** A test has been created and not finished yet: only then `/test` makes sense. */
   readonly inProgress = computed(() => this.current() !== null && this.outcome() === null);
@@ -56,14 +64,18 @@ export class TestSessionService {
    * change just this method. Keeps the previous session when the request fails; rejects with an `ApiError`.
    */
   async start(setup: TestSetup, field: Field): Promise<void> {
+    // Inactive topics have no questions on the selected levels, and the API rejects a count of 0.
+    const topics = setup.topics
+      .filter(isActive)
+      .map((topic) => ({ topicId: topic.topicId, count: topic.count }));
     const request: TestRequest = {
       fieldId: setup.fieldId,
       levelIds: [...setup.levelIds],
-      // Inactive topics have no questions on the selected levels, and the API rejects a count of 0.
-      topics: setup.topics
-        .filter(isActive)
-        .map((topic) => ({ topicId: topic.topicId, count: topic.count })),
-      excludeQuestionIds: [],
+      topics,
+      // The server prefers other questions of these topics (spec 3.5); past its limit the latest seen are kept.
+      excludeQuestionIds: this.seen
+        .forTopics(topics.map((topic) => topic.topicId))
+        .slice(-MAX_EXCLUDED_QUESTIONS),
     };
 
     // Read together with the request, which takes the same language for its `lang`.
@@ -73,11 +85,12 @@ export class TestSessionService {
     this.contentLanguage.set(language);
     this.startedAt.set(this.clock.now());
     this.outcome.set(null);
+    this.historyFailed.set(false);
   }
 
   /**
-   * The only way a test ends, by the button or by the timer: grades the answers, keeps the result
-   * and goes to `/result`. Does nothing when no test is in progress, so the timer and the button
+   * The only way a test ends, by the button or by the timer: grades the answers, keeps the result,
+   * adds it to the history and its questions to "already seen" on the device, and goes to `/result`. Does nothing when no test is in progress, so the timer and the button
    * firing together finish the test once.
    */
   async finish(answers: Answers): Promise<void> {
@@ -100,9 +113,14 @@ export class TestSessionService {
 
     // The timer is checked once a second, so the clock may already be a bit past the deadline.
     const limit = timeLimitMs(session) ?? Number.POSITIVE_INFINITY;
-    const elapsedMs = Math.min(Math.max(0, this.clock.now() - this.startedAt()), limit);
+    const finishedAt = this.clock.now();
+    const elapsedMs = Math.min(Math.max(0, finishedAt - this.startedAt()), limit);
 
-    this.outcome.set({ answers: kept, grades, score: score(test, kept), elapsedMs });
+    const result: TestResult = { answers: kept, grades, score: score(test, kept), elapsedMs };
+    this.outcome.set(result);
+    // Every question of the test was shown, answered or not (spec 3.5).
+    this.seen.add(test.questions);
+    this.historyFailed.set(!this.history.add(toHistoryEntry(session, result, finishedAt)));
     await this.router.navigate(['/result']);
   }
 
@@ -118,6 +136,34 @@ export class TestSessionService {
     this.contentLanguage.set(null);
     this.startedAt.set(0);
   }
+}
+
+/** Only ids and numbers, so the entry reads the same in every language (spec 3.5). */
+function toHistoryEntry(
+  { setup, test }: TestSession,
+  result: TestResult,
+  finishedAt: number,
+): HistoryEntry {
+  const topicOrder = setup.topics.map((topic) => topic.topicId);
+  return {
+    id: finishedAt,
+    finishedAt: new Date(finishedAt).toISOString(),
+    setup: {
+      fieldId: setup.fieldId,
+      levelIds: [...setup.levelIds],
+      topics: setup.topics
+        .filter(isActive)
+        .map((topic) => ({ topicId: topic.topicId, count: topic.count })),
+      timerEnabled: setup.timerEnabled,
+    },
+    ...result.score,
+    elapsedMs: result.elapsedMs,
+    topics: breakdownByTopic(test, result.answers, topicOrder),
+    answers: test.questions.map((question) => ({
+      questionId: question.id,
+      selectedKeys: [...(result.answers[question.id] ?? [])],
+    })),
+  };
 }
 
 /** The timer gives `SECONDS_PER_QUESTION` per question of the test (spec 3.1, item 6); `null` when it is off. */

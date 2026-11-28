@@ -9,6 +9,7 @@ export const uk = {
   /* ---- shell ---- */
   'common.loading': 'Завантаження…',
   'nav.settings': 'Налаштування',
+  'nav.history': 'Історія',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -122,6 +123,20 @@ export const uk = {
   'result.onlyMistakes': 'Лише помилки ({n})',
   'result.questionMeta': 'Питання {number} · {topic} · {level}',
   'result.noMistakes': 'Помилок немає.',
+  'result.saveFailed': 'Не вдалося зберегти результат на пристрої.',
+
+  /* ---- history (/history, /history/:id) ---- */
+  'history.eyebrow': 'Ваші тести',
+  'history.title': 'Історія',
+  'history.sub': 'Зберігається лише на цьому пристрої.',
+  'history.empty': 'Історія порожня.',
+  'history.entryTitle': 'Результат',
+  'history.back': 'До історії',
+  'history.clear': 'Очистити історію',
+  'history.clearQuestion':
+    'Очистити історію? Результати й список уже бачених питань буде видалено з цього пристрою.',
+  'history.clearConfirm': 'Очистити',
+  'history.clearCancel': 'Скасувати',
 
   /* ---- settings (/settings) ---- */
   'settings.eyebrow': 'Персоналізація',

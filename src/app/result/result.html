@@ -3,6 +3,10 @@
   <h1 class="page-title">{{ 'result.title' | t }}</h1>
 </header>
 
+@if (saveFailed) {
+  <p class="callout warn" role="status">{{ 'result.saveFailed' | t }}</p>
+}
+
 @if (view; as view) {
   <app-result-view [result]="view">
     <div class="actions">

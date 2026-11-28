@@ -1,0 +1,10 @@
+<header class="page-head">
+  <p class="eyebrow">{{ date() }}</p>
+  <h1 class="page-title">{{ 'history.entryTitle' | t }}</h1>
+</header>
+
+@if (view(); as view) {
+  <app-result-view [result]="view">
+    <a class="btn btn-wrap back" routerLink="/history">{{ 'history.back' | t }}</a>
+  </app-result-view>
+}

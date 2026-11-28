@@ -1,13 +1,35 @@
 <header class="header">
   <div class="header-bar">
     <!-- The logo leads home even during a test: the test page asks before leaving it (spec 3.2).
-         No settings link or language switch while a test runs, so a test never changes its language halfway (ADR 006). -->
+         No history or settings link and no language switch while a test runs, so a test never changes its language halfway (ADR 006). -->
     <a class="logo glow" routerLink="/"
       ><span class="logo-mark" aria-hidden="true"></span>Prepround</a
     >
     @if (!sessions.inProgress()) {
       <div class="header-actions">
         <app-language-switch />
+        <a
+          class="btn btn-ghost nav-icon nav-history"
+          routerLink="/history"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="'nav.history' | t"
+          [attr.title]="'nav.history' | t"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+        </a>
         <a
           class="btn btn-ghost nav-icon"
           routerLink="/settings"

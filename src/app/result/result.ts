@@ -39,6 +39,8 @@ export class Result {
   /** Language of the finished test's questions and titles, taken together with the session. */
   private readonly sessionLanguage = this.sessions.language();
   protected readonly view = toView(this.session, this.sessions.result());
+  /** Taken once too: "try again" clears it together with the result. */
+  protected readonly saveFailed = this.sessions.saveFailed();
 
   protected readonly retrying = signal(false);
   protected readonly retryError = signal<string | null>(null);

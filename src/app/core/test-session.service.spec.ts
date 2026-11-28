@@ -3,8 +3,33 @@ import { Router, provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 import { CLOCK } from './clock';
-import { ApiError, Field, Question, Test, TestRequest, TestSetup } from './models';
+import { MAX_EXCLUDED_QUESTIONS } from './config';
+import { ApiError, Field, HistoryEntry, Question, Test, TestRequest, TestSetup } from './models';
+import { AppStorage, STORAGE } from './storage';
 import { TestSessionService } from './test-session.service';
+
+/** A fresh device per test instead of the real localStorage, which jsdom keeps between tests of a file. */
+class MemoryStorage implements AppStorage {
+  readonly values = new Map<string, unknown>();
+  /** Keys whose `set` fails like a full or blocked localStorage. */
+  readonly failing = new Set<string>();
+
+  get<T>(key: string): T | null {
+    return this.values.has(key) ? (structuredClone(this.values.get(key)) as T) : null;
+  }
+
+  set(key: string, value: unknown): boolean {
+    if (this.failing.has(key)) {
+      return false;
+    }
+    this.values.set(key, structuredClone(value));
+    return true;
+  }
+
+  remove(key: string): void {
+    this.values.delete(key);
+  }
+}
 
 /** Records every request; each call gets a fresh observable from `reply`. */
 class FakeApi {
@@ -34,11 +59,44 @@ const SETUP: TestSetup = {
 describe('TestSessionService.start', () => {
   let api: FakeApi;
   let service: TestSessionService;
+  let storage: MemoryStorage;
 
   beforeEach(() => {
     api = new FakeApi();
-    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ApiService, useValue: api },
+        { provide: STORAGE, useValue: storage },
+      ],
+    });
     service = TestBed.inject(TestSessionService);
+  });
+
+  it('sends as excludeQuestionIds the seen ids of the requested topics only, not of other or inactive topics', async () => {
+    storage.values.set('prepround.seen.v1', {
+      a: ['a1', 'a2'],
+      b: ['b1'],
+      empty: ['e1'],
+      other: ['x1', 'x2'],
+    });
+
+    await service.start(SETUP, FIELD);
+
+    expect([...api.requests[0].excludeQuestionIds].sort()).toEqual(['a1', 'a2', 'b1']);
+  });
+
+  it('never sends more than the API limit of excludeQuestionIds (spec 5.2), keeping the latest seen', async () => {
+    const many = Array.from({ length: MAX_EXCLUDED_QUESTIONS + 5 }, (_, i) => `a${i}`);
+    storage.values.set('prepround.seen.v1', { a: many });
+
+    await service.start(SETUP, FIELD);
+
+    const sent = api.requests[0].excludeQuestionIds;
+    expect(MAX_EXCLUDED_QUESTIONS).toBe(10_000);
+    expect(sent).toHaveLength(10_000);
+    expect(sent[0]).toBe('a5');
+    expect(sent.at(-1)).toBe(`a${MAX_EXCLUDED_QUESTIONS + 4}`);
   });
 
   it('sends only the active topics with their counts and an empty excludeQuestionIds', async () => {
@@ -74,6 +132,7 @@ describe('TestSessionService.finish', () => {
   let api: FakeApi;
   let service: TestSessionService;
   let now: number;
+  let storage: MemoryStorage;
 
   const T0 = Date.UTC(2026, 10, 14, 12, 0, 0);
   const option = (key: number, isCorrect: boolean) => ({ key, text: `o${key}`, isCorrect });
@@ -114,6 +173,7 @@ describe('TestSessionService.finish', () => {
     api = new FakeApi();
     api.reply = () => of({ questions: QUESTIONS });
     now = T0;
+    storage = new MemoryStorage();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -122,9 +182,84 @@ describe('TestSessionService.finish', () => {
         ]),
         { provide: ApiService, useValue: api },
         { provide: CLOCK, useValue: { now: () => now, ticks: new Subject<void>() } },
+        { provide: STORAGE, useValue: storage },
       ],
     });
     service = TestBed.inject(TestSessionService);
+  });
+
+  it('writes one history entry with every field of spec 3.5 and adds every question of the test to seen by topic', async () => {
+    await service.start({ ...SETUP, timerEnabled: true }, FIELD);
+    now = T0 + 42_000;
+
+    await service.finish({ q1: [0], q2: [2] });
+
+    const entries = storage.values.get('prepround.history.v1') as HistoryEntry[];
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toStrictEqual({
+      id: T0 + 42_000,
+      finishedAt: '2026-11-14T12:00:42.000Z',
+      setup: {
+        fieldId: 'it',
+        levelIds: ['middle', 'senior'],
+        topics: [
+          { topicId: 'a', count: 10 },
+          { topicId: 'b', count: 10 },
+        ],
+        timerEnabled: true,
+      },
+      correct: 1,
+      total: 3,
+      percent: 33,
+      elapsedMs: 42_000,
+      // b: 0/1 is weaker than a: 1/2.
+      topics: [
+        { topicId: 'b', correct: 0, total: 1 },
+        { topicId: 'a', correct: 1, total: 2 },
+      ],
+      answers: [
+        { questionId: 'q1', selectedKeys: [0] },
+        { questionId: 'q2', selectedKeys: [2] },
+        { questionId: 'q3', selectedKeys: [] },
+      ],
+    });
+    expect(entries[0].finishedAt.endsWith('Z')).toBe(true);
+    // q3 was left without an answer and is still seen.
+    expect(storage.values.get('prepround.seen.v1')).toEqual({ a: ['q1', 'q3'], b: ['q2'] });
+    expect(service.saveFailed()).toBe(false);
+  });
+
+  it('a second finish adds no second history entry', async () => {
+    await service.start(SETUP, FIELD);
+    await service.finish({});
+    await service.finish({ q1: [0] });
+
+    expect(storage.values.get('prepround.history.v1')).toHaveLength(1);
+  });
+
+  it('the next start excludes every question of the finished test', async () => {
+    await service.start(SETUP, FIELD);
+    await service.finish({ q1: [0] });
+
+    await service.start(SETUP, FIELD);
+
+    expect(api.requests[0].excludeQuestionIds).toEqual([]);
+    expect([...api.requests[1].excludeQuestionIds].sort()).toEqual(['q1', 'q2', 'q3']);
+  });
+
+  it('a history write that fails sets saveFailed and still keeps the result; the next start clears it', async () => {
+    storage.failing.add('prepround.history.v1');
+    await service.start(SETUP, FIELD);
+
+    await service.finish({ q1: [0] });
+
+    expect(service.saveFailed()).toBe(true);
+    expect(service.result()?.score).toEqual({ correct: 1, total: 3, percent: 33 });
+    expect(TestBed.inject(Router).url).toBe('/result');
+
+    storage.failing.clear();
+    await service.start(SETUP, FIELD);
+    expect(service.saveFailed()).toBe(false);
   });
 
   it('with the timer off has no deadline and still counts the elapsed time, without a cap', async () => {
