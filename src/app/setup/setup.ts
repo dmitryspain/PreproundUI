@@ -213,9 +213,11 @@ export class Setup {
       return { ...row, max, count: Math.min(row.count, max) };
     });
     this.rows.set(after);
+    const lowered = this.fitTotal();
 
-    // A topic that just got questions joins the distribution, as if it had been added.
-    if (after.some((row, index) => isActive(row) && !isActive(before[index]))) {
+    // A topic that just got questions joins the distribution, as if it had been added; so it is split again
+    // when the total dropped.
+    if (lowered || after.some((row, index) => isActive(row) && !isActive(before[index]))) {
       this.redistribute();
     }
   }
@@ -318,10 +320,12 @@ export class Setup {
       return { topic, max, count: Math.min(row.count, max) };
     });
     this.rows.set(after);
+    const lowered = this.fitTotal();
 
     // As after a level change: a topic that just got questions joins the distribution, as if it had been added,
-    // and so does a set of topics that lost one.
+    // and so does a set of topics that lost one or a total that dropped.
     if (
+      lowered ||
       after.length < rows.length ||
       after.some((row, index) => isActive(row) && !isActive(before[index]))
     ) {
@@ -333,7 +337,22 @@ export class Setup {
   private setTopics(topics: Topic[]): void {
     const levelIds = this.levelIds();
     this.rows.set(topics.map((topic) => ({ topic, max: maxFor(topic, levelIds), count: 0 })));
+    this.fitTotal();
     this.redistribute();
+  }
+
+  /**
+   * After topics, levels or the catalog's language changed: a total above all the questions of the active topics
+   * drops to them (spec 3.1, item 4). It is never raised back, and stays as it is with no active topic. A total
+   * typed by hand is not cut here, so the "add topics or levels" hint shows. Returns whether it dropped.
+   */
+  private fitTotal(): boolean {
+    const available = availableCount(this.rows());
+    if (available > 0 && available < this.total()) {
+      this.total.set(available);
+      return true;
+    }
+    return false;
   }
 
   private redistribute(): void {

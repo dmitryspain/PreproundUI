@@ -22,20 +22,26 @@ app-stack-table {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-5);
-  padding: var(--sp-6) 0 var(--sp-5);
+  padding: var(--sp-3) 0 var(--sp-4);
   animation: hero-in var(--dur-3) var(--ease) both;
 }
 
-// About 64px on a desktop, as in the mock-up, and 40px on a phone.
+// 48px on a laptop and wider, 40px on a phone: compact enough for the whole table to fit under it.
 .hero-title {
   display: flex;
   flex-direction: column;
-  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 4rem);
+  font-size: clamp(2.5rem, 1.5rem + 1.8vw, 3rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+}
+
+.hero-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.28em;
 }
 
 .hero-accent {

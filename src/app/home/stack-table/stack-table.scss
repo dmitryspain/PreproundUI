@@ -13,6 +13,8 @@
   flex-direction: column;
   gap: var(--sp-5);
   min-width: 0;
+  // The row width follows the table's own width, whichever side of it the panel sits.
+  container-type: inline-size;
 }
 
 .group {
@@ -76,7 +78,7 @@
 
 .cell-count {
   white-space: nowrap;
-  // "120 questions" has to fit a 6-column cell at ~1024 px (78 px of row), one line.
+  // "120 questions" has to fit one line of the narrowest 8-column cell (a 50rem table, 77 px of row).
   font-size: 0.625rem;
   letter-spacing: -0.02em;
 }
@@ -118,8 +120,28 @@
 }
 
 .place {
+  display: none;
   aspect-ratio: 1;
   border: var(--edge-w) dashed var(--line);
+
+  &.medium {
+    display: block;
+  }
+}
+
+// A wide table: eight cells a row, so the whole table fits a laptop screen; only the places that complete such a row.
+@container (min-width: 50rem) {
+  .cells {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .place.medium {
+    display: none;
+  }
+
+  .place.wide {
+    display: block;
+  }
 }
 
 // ---- panel: what the selected stack is made of ----
@@ -290,8 +312,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .wide-only {
+  .place.medium,
+  .place.wide {
     display: none;
+  }
+
+  .place.narrow {
+    display: block;
   }
 
   .cell-symbol {

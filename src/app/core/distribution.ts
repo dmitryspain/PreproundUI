@@ -1,7 +1,7 @@
 import { Field, TestSetup, Topic, TopicShare } from './models';
 
 /** Limits of the total number of questions (spec 3.1, item 4); the API checks the same range. */
-export const MIN_QUESTIONS = 10;
+export const MIN_QUESTIONS = 1;
 export const MAX_QUESTIONS = 100;
 export const DEFAULT_QUESTIONS = 20;
 

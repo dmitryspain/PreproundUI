@@ -1,7 +1,10 @@
 <header class="hero">
   <h1 class="hero-title">
-    <span>{{ 'setup.hero.line1' | t }}</span>
-    <span>{{ 'setup.hero.line2' | t }}</span>
+    <!-- The first two lines share a row while it fits: two lines on a wide screen, three on a phone. -->
+    <span class="hero-line">
+      <span>{{ 'setup.hero.line1' | t }}</span>
+      <span>{{ 'setup.hero.line2' | t }}</span>
+    </span>
     <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
   </h1>
   <p class="hero-notes">
