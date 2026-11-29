@@ -7,18 +7,11 @@
     </span>
     <span class="hero-accent">{{ 'setup.hero.accent' | t }}</span>
   </h1>
-  <p class="hero-notes">
-    @if (stats(); as stats) {
-      @let stacks = stats.stacks | tp: 'setup.hero.stacks';
-      @let topics = stats.topics | tp: 'setup.hero.topics';
-      @let questions = stats.questions | tp: 'setup.hero.questions';
-      <span>{{ 'setup.hero.stats' | t: { stacks, topics, questions } }}</span>
-    }
-    @if (field()) {
+  @if (field()) {
+    <p class="hero-notes">
       <span>{{ 'setup.hero.pick' | t }}</span>
-    }
-    <span>{{ 'setup.hero.flow' | t }}</span>
-  </p>
+    </p>
+  }
 </header>
 
 @if (loadError(); as message) {
