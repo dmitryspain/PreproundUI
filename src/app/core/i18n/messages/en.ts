@@ -141,6 +141,8 @@ export const en: Record<MessageKey, Message> = {
   'theme.aurora.description': 'Dark glass with a living gradient glow',
   'theme.daylight.description': 'Light, clean and precise',
   'theme.terminal.description': 'A monospace terminal with a phosphor glow',
+  'theme.grid.description': 'Light, with a faint graph-paper grid',
+  'theme.dots.description': 'Dark, with a fine dot grid',
   'theme.auto.name': 'Auto',
   'theme.auto.description': 'Follows the system: Aurora when dark, Daylight when light',
 

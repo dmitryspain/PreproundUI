@@ -147,6 +147,72 @@
   --chart-surface: #08110a;
 }
 
+// ---- 4. GRID — light graph paper ----
+[data-theme='grid'] {
+  color-scheme: light;
+  --meta: #f7f7f4;
+  --bg: #f7f7f4;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --surface-2: #f1f1ec;
+  --surface-3: #e6e6e0;
+  --line: #dfdfd8;
+  --line-strong: #cbcbc3;
+  --ink: #1b1d21;
+  --ink-2: #474b53;
+  --ink-3: #63676f;
+  --accent-h-default: 225;
+  --accent-l: 0.52;
+  --accent-c: 0.1;
+  --accent-text-l: 0.45;
+  --accent-ink: #ffffff;
+  --viz-l: 0.57;
+  --viz-c: 0.19;
+  --pos: #0a7b3d;
+  --neg: #c42f3b;
+  --warn: #a15c00;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --shadow-card: 0 1px 2px rgb(14 18 36 / 0.05), 0 12px 32px -16px rgb(14 18 36 / 0.18);
+  --shadow-pop: 0 24px 60px -16px rgb(14 18 36 / 0.35), 0 0 0 1px rgb(14 18 36 / 0.06);
+  --card-backdrop: none;
+  --chart-surface: #ffffff;
+}
+
+// ---- 5. DOTS — dark, a fine dot grid ----
+[data-theme='dots'] {
+  color-scheme: dark;
+  --meta: #121315;
+  --bg: #121315;
+  --surface: #1a1b1e;
+  --surface-solid: #1a1b1e;
+  --surface-2: #202125;
+  --surface-3: #2a2c31;
+  --line: #2a2c31;
+  --line-strong: #3a3c42;
+  --ink: #ededee;
+  --ink-2: #b3b4b9;
+  --ink-3: #8e9096;
+  --accent-h-default: 80;
+  --accent-l: 0.79;
+  --accent-c: 0.12;
+  --accent-text-l: 0.83;
+  --accent-ink: #1a1406;
+  --viz-l: 0.74;
+  --viz-c: 0.15;
+  --pos: #5fe3a1;
+  --neg: #ff7f93;
+  --warn: #ffc95c;
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 48px -24px rgb(0 0 0 / 0.65);
+  --shadow-pop: 0 30px 80px -20px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --card-backdrop: none;
+  --chart-surface: #1a1b1e;
+}
+
 // ==========================================================================
 // Page-level atmosphere (only for the real document, previews don't get these)
 // ==========================================================================
@@ -217,4 +283,27 @@ html[data-theme='terminal'] body::before {
     repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
   opacity: 0.55;
   mix-blend-mode: multiply;
+}
+
+// A static pattern on the page; opaque cards cover it, so it shows only between them.
+html[data-theme='grid'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(40 50 70 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(40 50 70 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-theme='dots'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.4px);
+  background-size: 20px 20px;
 }

@@ -1,7 +1,7 @@
 import type { MessageKey } from './i18n/messages/uk';
 
 /** A theme of the interface: a set of tokens under `[data-theme="…"]` in `src/styles/_themes.scss`. */
-export type ThemeId = 'aurora' | 'daylight' | 'terminal';
+export type ThemeId = 'aurora' | 'daylight' | 'terminal' | 'grid' | 'dots';
 
 /** What the user picks: a theme, or `auto` to follow the dark or light setting of the system. */
 export type ThemeChoice = ThemeId | 'auto';
@@ -28,6 +28,8 @@ export const THEMES: readonly ThemeInfo[] = [
     descriptionKey: 'theme.terminal.description',
     scheme: 'dark',
   },
+  { id: 'grid', name: 'Grid', descriptionKey: 'theme.grid.description', scheme: 'light' },
+  { id: 'dots', name: 'Dots', descriptionKey: 'theme.dots.description', scheme: 'dark' },
 ];
 
 /** What `auto` resolves to for a dark / light system (`public/theme-init.js` repeats this). */
@@ -77,4 +79,6 @@ export const DEFAULT_HUES: Readonly<Record<ThemeId, number>> = {
   aurora: 285,
   daylight: 265,
   terminal: 148,
+  grid: 225,
+  dots: 80,
 };

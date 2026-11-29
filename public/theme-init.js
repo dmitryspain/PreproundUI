@@ -17,7 +17,14 @@
 
   var root = document.documentElement;
   var theme = prefs.theme;
-  if (theme !== 'auto' && theme !== 'aurora' && theme !== 'daylight' && theme !== 'terminal') {
+  if (
+    theme !== 'auto' &&
+    theme !== 'aurora' &&
+    theme !== 'daylight' &&
+    theme !== 'terminal' &&
+    theme !== 'grid' &&
+    theme !== 'dots'
+  ) {
     // Missing or unknown: the default theme, in sync with DEFAULT_THEME in src/app/core/themes.ts.
     theme = 'auto';
   }

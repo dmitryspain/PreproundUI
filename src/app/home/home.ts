@@ -1,12 +1,12 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { CatalogService } from '../core/catalog.service';
-import { TPipe, TpPipe } from '../core/i18n/pipes';
+import { TPipe } from '../core/i18n/pipes';
 import { StackPick, StackTable } from './stack-table/stack-table';
 
 /** Start page: the hero and the stack table; "Take a test" opens the setup page with the stack (spec 3.1). */
 @Component({
-  imports: [TPipe, TpPipe, StackTable],
+  imports: [TPipe, StackTable],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

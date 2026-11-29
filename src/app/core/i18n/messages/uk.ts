@@ -145,6 +145,8 @@ export const uk = {
   'theme.aurora.description': 'Темна скляна, з живим градієнтним сяйвом',
   'theme.daylight.description': 'Світла, чиста й точна',
   'theme.terminal.description': 'Моноширинний термінал із фосфорним сяйвом',
+  'theme.grid.description': 'Світла, тонка сітка, як на міліметровому папері',
+  'theme.dots.description': 'Темна, з дрібною крапковою сіткою',
   'theme.auto.name': 'Авто',
   'theme.auto.description': 'Як у системі: темна — Aurora, світла — Daylight',
 
