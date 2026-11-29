@@ -145,12 +145,12 @@ describe('PrefsService', () => {
   });
 
   describe('start', () => {
-    // The only test that pins the product default (spec: «Авто» with «Лайм», 120; owner, 2026-11-29).
+    // The only test that pins the product default (spec: Grid with «Лайм», 120; owner, 2026-11-29).
     // Every other test compares with DEFAULT_THEME / DEFAULT_ACCENT, so a new default breaks only this one.
-    it('defaults to auto with the lime accent when nothing is saved', () => {
+    it('defaults to Grid with the lime accent when nothing is saved', () => {
       const prefs = create();
 
-      expect(prefs.theme()).toBe('auto');
+      expect(prefs.theme()).toBe('grid');
       expect(prefs.accent()).toBe(120);
       expect(accentOnHtml()).toBe('120');
       expect(storage.writes).toEqual([]);
@@ -288,13 +288,7 @@ describe('PrefsService', () => {
         String(DEFAULT_ACCENT),
       ],
       ['a saved null accent without a theme', '{"accent":null}', DEFAULT_THEME, null, ''],
-      [
-        'a saved Aurora, the old default',
-        '{"theme":"aurora","accent":120}',
-        'aurora',
-        120,
-        '120',
-      ],
+      ['a saved Aurora, the old default', '{"theme":"aurora","accent":120}', 'aurora', 120, '120'],
       ['a saved auto with a null accent', '{"theme":"auto","accent":null}', 'auto', null, ''],
       [
         'a saved Daylight with its own hue',

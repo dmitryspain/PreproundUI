@@ -11,7 +11,10 @@ describe('theme-init.js', () => {
   function run(saved: unknown, dark = false): void {
     localStorage.setItem(PREFS_KEY, JSON.stringify(saved));
     window.matchMedia = ((query: string) =>
-      ({ matches: dark && query.includes('dark'), media: query }) as MediaQueryList) as typeof window.matchMedia;
+      ({
+        matches: dark && query.includes('dark'),
+        media: query,
+      }) as MediaQueryList) as typeof window.matchMedia;
     new Function(script as unknown as string)();
   }
 
@@ -41,11 +44,8 @@ describe('theme-init.js', () => {
     expect(root.style.getPropertyValue('--accent-h-user')).toBe('200');
   });
 
-  it.each([
-    [false, AUTO_LIGHT],
-    [true, AUTO_DARK],
-  ])('treats an unknown theme as the default one (dark system: %s)', (dark, onScreen) => {
-    expect(DEFAULT_THEME).toBe('auto');
+  it.each([false, true])('treats an unknown theme as the default one (dark system: %s)', (dark) => {
+    const onScreen = DEFAULT_THEME === 'auto' ? (dark ? AUTO_DARK : AUTO_LIGHT) : DEFAULT_THEME;
     run({ theme: 'brutal', accent: 'x' }, dark);
 
     expect(root.getAttribute('data-theme')).toBe(onScreen);

@@ -61,9 +61,9 @@ export const ACCENT_PRESETS: readonly { id: AccentId; hue: number }[] = [
 
 /**
  * What a new visitor gets, and what a missing or broken field of the saved prefs falls back to (owner's call,
- * PRP-034): `auto`, following the system (owner, 2026-11-29), with the lime accent (owner, 2026-11-27). `public/theme-init.js` repeats both values: keep them in sync.
+ * PRP-034): Grid (owner, 2026-11-29; `auto` before that), with the lime accent (owner, 2026-11-27). `public/theme-init.js` repeats both values: keep them in sync.
  */
-export const DEFAULT_THEME: ThemeChoice = 'auto';
+export const DEFAULT_THEME: ThemeChoice = 'grid';
 export const DEFAULT_ACCENT: number = 120;
 
 /** Dictionary key of the accent's name. */
