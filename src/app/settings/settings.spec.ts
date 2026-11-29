@@ -87,63 +87,89 @@ describe('Settings', () => {
     delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
   });
 
-  it('shows the eyebrow, the title and four theme options in order', async () => {
+  // Counted from THEMES, so the next theme does not break these tests.
+  const order = (): string[] => [...THEMES.map((theme) => theme.id), AUTO_THEME.id];
+  const checkedFor = (id: string): string[] => order().map((option) => String(option === id));
+
+  it('shows the eyebrow, the title and every theme option in order, Auto last', async () => {
     const page = await render();
 
     expect(page.querySelector('.eyebrow')?.textContent?.trim()).toBe('Персоналізація');
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Налаштування');
     expect(page.querySelector('[role=radiogroup]')).not.toBeNull();
     expect(radios(page).map((radio) => radio.querySelector('strong')?.textContent)).toEqual([
+      ...THEMES.map((theme) => theme.name),
+      'Авто',
+    ]);
+    expect(page.querySelectorAll('app-theme-preview[aria-hidden=true]')).toHaveLength(
+      THEMES.length + 1,
+    );
+  });
+
+  // PRP-041: the owner's five themes, pinned once here; the rest of the file follows THEMES.
+  it('offers Aurora, Daylight, Terminal, Grid and Dots with their descriptions (PRP-041)', async () => {
+    const page = await render();
+
+    expect(radios(page).map((radio) => radio.querySelector('strong')?.textContent)).toEqual([
       'Aurora',
       'Daylight',
       'Terminal',
+      'Grid',
+      'Dots',
       'Авто',
     ]);
-    expect(page.querySelectorAll('app-theme-preview[aria-hidden=true]')).toHaveLength(4);
+    const text = (index: number) => radios(page)[index].textContent!.replace(/\s+/g, ' ');
+    expect(text(3)).toContain('Світла, тонка сітка, як на міліметровому папері');
+    expect(text(4)).toContain('Темна, з дрібною крапковою сіткою');
   });
 
   it('marks only the chosen theme as checked', async () => {
     const page = await render({ theme: 'daylight', accent: null });
 
-    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'true',
-      'false',
-      'false',
-    ]);
+    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual(
+      checkedFor('daylight'),
+    );
+  });
+
+  it.each(['grid', 'dots'])('marks a saved %s as checked and puts it on <html>', async (theme) => {
+    const page = await render({ theme, accent: null });
+
+    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual(
+      checkedFor(theme),
+    );
+    expect(root.getAttribute('data-theme')).toBe(theme);
   });
 
   // The values themselves are pinned once, in prefs.service.spec.ts; here the page follows the constants.
   it('marks the default theme and accent as checked when nothing is saved (PRP-034)', async () => {
     const page = await render();
-    const order = [...THEMES.map((theme) => theme.id), AUTO_THEME.id];
     const accent = ACCENT_PRESETS.find((preset) => preset.hue === DEFAULT_ACCENT)!;
     const onScreen = DEFAULT_THEME === 'auto' ? AUTO_LIGHT : DEFAULT_THEME;
 
     expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual(
-      order.map((id) => String(id === DEFAULT_THEME)),
+      order().map((id) => String(id === DEFAULT_THEME)),
     );
     expect(pressed(page)).toEqual([translate(accentNameKey(accent.id))]);
     expect(root.getAttribute('data-theme')).toBe(onScreen);
     expect(slider(page).value).toBe(String(DEFAULT_ACCENT));
   });
 
-  it('picks Terminal on click and moves the check to it', async () => {
-    const page = await render();
+  it.each(['terminal', 'grid', 'dots'])(
+    'picks %s on click, applies it at once and saves it',
+    async (theme) => {
+      const page = await render();
 
-    radios(page)[2].click();
-    await fixture.whenStable();
+      radios(page)[order().indexOf(theme)].click();
+      await fixture.whenStable();
 
-    expect(prefs.theme()).toBe('terminal');
-    expect(root.getAttribute('data-theme')).toBe('terminal');
-    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'false',
-      'true',
-      'false',
-    ]);
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: DEFAULT_ACCENT });
-  });
+      expect(prefs.theme()).toBe(theme);
+      expect(root.getAttribute('data-theme')).toBe(theme);
+      expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual(
+        checkedFor(theme),
+      );
+      expect(storage.values.get(PREFS_KEY)).toEqual({ theme, accent: DEFAULT_ACCENT });
+    },
+  );
 
   it('passes the click point to the theme switch', async () => {
     const page = await render();
@@ -198,6 +224,8 @@ describe('Settings', () => {
     ['aurora', DEFAULT_HUES.aurora],
     ['daylight', DEFAULT_HUES.daylight],
     ['terminal', DEFAULT_HUES.terminal],
+    ['grid', DEFAULT_HUES.grid],
+    ['dots', DEFAULT_HUES.dots],
   ])('puts the slider at the own hue of %s without a picked accent', async (theme, hue) => {
     const page = await render({ theme, accent: null });
 

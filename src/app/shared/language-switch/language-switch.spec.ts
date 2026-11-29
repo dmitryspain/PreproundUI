@@ -11,7 +11,7 @@ import { Catalog, Field, Test, TestRequest, TestSetup } from '../../core/models'
 import { PREFS_KEY } from '../../core/prefs.service';
 import { AppStorage, STORAGE } from '../../core/storage';
 import { TestSessionService } from '../../core/test-session.service';
-import { DEFAULT_ACCENT, DEFAULT_THEME } from '../../core/themes';
+import { DEFAULT_ACCENT, DEFAULT_THEME, THEMES } from '../../core/themes';
 
 class MemoryStorage implements AppStorage {
   readonly values = new Map<string, unknown>();
@@ -298,6 +298,7 @@ describe('Language switch', () => {
     expect(page.querySelectorAll('[role=radio][lang]')).toHaveLength(0);
     // The rest of the page is there.
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Налаштування');
-    expect(page.querySelectorAll('.themes [role=radio]')).toHaveLength(4);
+    // Every theme and Auto.
+    expect(page.querySelectorAll('.themes [role=radio]')).toHaveLength(THEMES.length + 1);
   });
 });

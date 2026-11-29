@@ -304,6 +304,8 @@ describe('PrefsService', () => {
         '160',
       ],
       ['a saved Terminal with hue 0', '{"theme":"terminal","accent":0}', 'terminal', 0, '0'],
+      ['a saved Grid with its own accent', '{"theme":"grid","accent":null}', 'grid', null, ''],
+      ['a saved Dots with hue 200', '{"theme":"dots","accent":200}', 'dots', 200, '200'],
     ])('keeps %s', (_case, saved, theme, accent, onHtml) => {
       const prefs = create(saved);
 
