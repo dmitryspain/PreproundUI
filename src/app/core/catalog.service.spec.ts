@@ -229,6 +229,26 @@ describe('Catalog across / and /setup (PRP-034)', () => {
     expect(root().querySelector('app-stack-table')).toBeNull();
   });
 
+  it('/setup?stack= of a single topic with 12 questions sets the total to 12 and "Почати" is active (PRP-039)', async () => {
+    await go('/setup?stack=react');
+    api.answer(0);
+    await harness.fixture.whenStable();
+
+    expect(root().querySelector<HTMLInputElement>('input.number')!.value).toBe('12');
+    expect(text()).toContain('Розподілено 12 з 12');
+    expect(root().querySelector('.hint')).toBeNull();
+    expect(root().querySelector<HTMLButtonElement>('button.btn-primary')!.disabled).toBe(false);
+  });
+
+  it('/setup?stack= with 24 questions keeps the default 20 (PRP-039)', async () => {
+    await go('/setup?stack=dotnet');
+    api.answer(0);
+    await harness.fixture.whenStable();
+
+    expect(root().querySelector<HTMLInputElement>('input.number')!.value).toBe('20');
+    expect(text()).toContain('Розподілено 20 з 20');
+  });
+
   it('"До таблиці стеків" on /setup leads to / without a new request', async () => {
     await go('/setup');
     api.answer(0);

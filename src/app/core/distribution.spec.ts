@@ -64,14 +64,18 @@ describe('validate', () => {
   const shares = (...pairs: [max: number, count: number][]): TopicShare[] =>
     pairs.map(([max, count]) => ({ max, count }));
 
-  it('accepts a full and correct distribution, including the limits 10 and 100', () => {
+  it('accepts a full and correct distribution, including the limits 1 and 100 and a total below 10', () => {
     expect(validate({ total: 20, topics: shares([12, 7], [12, 7], [12, 6]) })).toBe(true);
+    expect(validate({ total: 1, topics: shares([12, 1]) })).toBe(true);
+    expect(validate({ total: 8, topics: shares([8, 8]) })).toBe(true);
+    expect(validate({ total: 9, topics: shares([12, 9]) })).toBe(true);
     expect(validate({ total: 10, topics: shares([12, 10]) })).toBe(true);
     expect(validate({ total: 100, topics: shares([60, 50], [60, 50]) })).toBe(true);
   });
 
-  it('rejects a total of 9 and of 101', () => {
-    expect(validate({ total: 9, topics: shares([12, 9]) })).toBe(false);
+  it('rejects a total of 0 and of 101', () => {
+    expect(validate({ total: 0, topics: shares([12, 0]) })).toBe(false);
+    expect(validate({ total: 0, topics: [] })).toBe(false);
     expect(validate({ total: 101, topics: shares([60, 51], [60, 50]) })).toBe(false);
   });
 

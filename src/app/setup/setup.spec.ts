@@ -236,7 +236,7 @@ describe('Setup page', () => {
     expect(TestBed.inject(TestSessionService).session()?.test).toBe(TEST);
   });
 
-  it('with one level selected lowers the values to the max 4/4/4, shows the hint and blocks "Почати"', async () => {
+  it('with one level selected lowers the values to the max 4/4/4 and the total to 12, without the hint (PRP-039)', async () => {
     const fixture = await render();
     await pickDotnet(fixture);
 
@@ -247,9 +247,11 @@ describe('Setup page', () => {
 
     expect(counts(fixture)).toEqual(['4', '4', '4']);
     expect(countInputs(fixture).map((input) => input.max)).toEqual(['4', '4', '4']);
-    expect(text(fixture)).toContain('Розподілено 12 з 20');
-    expect(hint(fixture)).toContain('Додайте тем або рівнів');
-    expect(startButton(fixture)!.disabled).toBe(true);
+    expect(totalInput(fixture).value).toBe('12');
+    expect(text(fixture)).toContain('Розподілено 12 з 12');
+    expect(text(fixture)).toContain('Таймер: 12 хв');
+    expect(hint(fixture)).toBeNull();
+    expect(startButton(fixture)!.disabled).toBe(false);
     // At least one level stays selected.
     expect(levelBoxes(fixture).map((box) => [box.checked, box.disabled])).toEqual([
       [false, false],
@@ -268,7 +270,8 @@ describe('Setup page', () => {
     await pickDotnet(fixture);
 
     expect(counts(fixture)).toEqual(['4', '4', '4']);
-    expect(startButton(fixture)!.disabled).toBe(true);
+    expect(totalInput(fixture).value).toBe('12');
+    expect(startButton(fixture)!.disabled).toBe(false);
   });
 
   it('turns a topic left without questions after a level change inactive with 0', async () => {
@@ -300,7 +303,88 @@ describe('Setup page', () => {
     expect(counts(fixture)).toEqual(['10']);
     expect(inactive(fixture)).toHaveLength(1);
     expect(inactive(fixture)[0].textContent).toContain('0 питань');
-    expect(text(fixture)).toContain('Розподілено 10 з 20');
+    // The total drops to the 10 questions left (PRP-039), so the test can start.
+    expect(text(fixture)).toContain('Розподілено 10 з 10');
+    expect(startButton(fixture)!.disabled).toBe(false);
+  });
+
+  it('a single topic of 24 keeps 20, and one level lowers the total to its 8 with "Почати" active (PRP-039)', async () => {
+    api.catalog = () =>
+      of({
+        fields: [
+          {
+            ...seedField(),
+            directions: [
+              {
+                id: 'backend',
+                title: 'Backend',
+                stacks: [
+                  { id: 'dotnet', title: '.NET', topicIds: ['a'], icon: null, symbol: null },
+                ],
+              },
+            ],
+            topics: [topic('a', { junior: 8, middle: 8, senior: 8 })],
+          },
+        ],
+      });
+    const fixture = await render();
+    await pickDotnet(fixture);
+    expect(totalInput(fixture).value).toBe('20');
+    expect(counts(fixture)).toEqual(['20']);
+
+    levelBoxes(fixture)[0].click();
+    await fixture.whenStable();
+    expect(totalInput(fixture).value).toBe('16');
+    levelBoxes(fixture)[1].click();
+    await fixture.whenStable();
+
+    expect(totalInput(fixture).value).toBe('8');
+    expect(counts(fixture)).toEqual(['8']);
+    expect(text(fixture)).toContain('Розподілено 8 з 8');
+    expect(text(fixture)).toContain('Таймер: 8 хв');
+    expect(hint(fixture)).toBeNull();
+    expect(startButton(fixture)!.disabled).toBe(false);
+
+    // Never raised back: all levels again leave 8 of the 24.
+    levelBoxes(fixture)[0].click();
+    await fixture.whenStable();
+    levelBoxes(fixture)[1].click();
+    await fixture.whenStable();
+    expect(totalInput(fixture).value).toBe('8');
+    expect(counts(fixture)).toEqual(['8']);
+  });
+
+  it('a total of 50 typed by hand over 24 available is not cut and shows the hint; a stack of 24 keeps 20 (PRP-039)', async () => {
+    api.catalog = () =>
+      of({
+        fields: [
+          {
+            ...seedField(),
+            directions: [
+              {
+                id: 'backend',
+                title: 'Backend',
+                stacks: [
+                  { id: 'dotnet', title: '.NET', topicIds: ['a', 'b'], icon: null, symbol: null },
+                ],
+              },
+            ],
+            topics: [topic('a', FULL), topic('b', FULL)],
+          },
+        ],
+      });
+    const fixture = await render();
+    await pickDotnet(fixture);
+    expect(totalInput(fixture).value).toBe('20');
+    expect(counts(fixture)).toEqual(['10', '10']);
+    expect(hint(fixture)).toBeNull();
+
+    await type(fixture, totalInput(fixture), '50');
+
+    expect(totalInput(fixture).value).toBe('50');
+    expect(counts(fixture)).toEqual(['12', '12']);
+    expect(text(fixture)).toContain('Розподілено 24 з 50');
+    expect(hint(fixture)).toContain('Додайте тем або рівнів (доступно питань: 24)');
     expect(startButton(fixture)!.disabled).toBe(true);
   });
 
@@ -611,7 +695,7 @@ describe('Setup page', () => {
     expect(startButton(fixture)!.disabled).toBe(true);
   });
 
-  it('shows the hint once a single topic is added, when it has fewer questions than the total', async () => {
+  it('lowers the total to a single added topic of 12 questions instead of the hint, and "Почати" is active (PRP-039)', async () => {
     const fixture = await render();
     [...root(fixture).querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Додати тему')!
@@ -622,7 +706,17 @@ describe('Setup page', () => {
     await fixture.whenStable();
 
     expect(text(fixture)).not.toContain('Виберіть стек або додайте тему.');
+    expect(totalInput(fixture).value).toBe('12');
+    expect(counts(fixture)).toEqual(['12']);
+    expect(text(fixture)).toContain('Розподілено 12 з 12');
+    expect(hint(fixture)).toBeNull();
+    expect(startButton(fixture)!.disabled).toBe(false);
+
+    // A total typed by hand above the 12 available is not cut: the hint shows instead.
+    await type(fixture, totalInput(fixture), '50');
+    expect(totalInput(fixture).value).toBe('50');
     expect(hint(fixture)).toContain('Додайте тем або рівнів (доступно питань: 12)');
+    expect(startButton(fixture)!.disabled).toBe(true);
   });
 
   it('offers field topics in the API order, filters them by title without re-sorting and hides added ones', async () => {
@@ -706,7 +800,7 @@ describe('Setup page', () => {
     expect(candidates().map((button) => button.textContent?.trim())).toEqual(['Zeta', 'Mu']);
   });
 
-  it('redistributes on a new total, flags totals outside 10–100 and labels the timer in minutes', async () => {
+  it('redistributes on a new total, flags totals outside 1–100 and labels the timer in minutes', async () => {
     const fixture = await render();
     await pickDotnet(fixture);
     const timer = () =>
@@ -718,11 +812,18 @@ describe('Setup page', () => {
     expect(timer()).toBe('Таймер: 30 хв');
     expect(startButton(fixture)!.disabled).toBe(false);
 
-    for (const outside of ['9', '101']) {
+    for (const outside of ['0', '101']) {
       await type(fixture, totalInput(fixture), outside);
-      expect(text(fixture)).toContain('Від 10 до 100 питань.');
+      expect(text(fixture)).toContain('Від 1 до 100 питань.');
       expect(startButton(fixture)!.disabled).toBe(true);
     }
+
+    // Below the old minimum of 10 (PRP-039): 9 is split and starts like any other total.
+    await type(fixture, totalInput(fixture), '9');
+    expect(counts(fixture)).toEqual(['3', '3', '3']);
+    expect(text(fixture)).not.toContain('Від 1 до 100 питань.');
+    expect(timer()).toBe('Таймер: 9 хв');
+    expect(startButton(fixture)!.disabled).toBe(false);
 
     await type(fixture, totalInput(fixture), '10');
     expect(counts(fixture)).toEqual(['4', '3', '3']);
@@ -971,7 +1072,7 @@ describe('Setup page after a language switch (PRP-028, spec 3.7)', () => {
     expect(startButton(fixture)!.disabled).toBe(false);
   });
 
-  it('lowers a count above the new maximum to it and turns a topic without questions in the new language inactive with 0', async () => {
+  it('lowers the total to the 15 questions of the new language, splits it again and turns a topic without questions inactive with 0', async () => {
     const fixture = await ready();
 
     await switchTo(fixture, 'en');
@@ -979,14 +1080,30 @@ describe('Setup page after a language switch (PRP-028, spec 3.7)', () => {
     await fixture.whenStable();
 
     expect(topicTitles(fixture)).toEqual(['Topic A', 'Topic B', 'Topic C']);
-    expect(counts(fixture)).toEqual(['7', '3']);
+    // a 12 + b 3 = 15 < 20 (PRP-039): the total drops to 15 and is split again, b capped at its 3.
+    expect(totalInput(fixture).value).toBe('15');
+    expect(counts(fixture)).toEqual(['12', '3']);
     expect(countInputs(fixture).map((input) => input.max)).toEqual(['12', '3']);
     expect(inactive(fixture)).toHaveLength(1);
     expect(inactive(fixture)[0].querySelector('.topic-title')?.textContent?.trim()).toBe('Topic C');
     expect(inactive(fixture)[0].textContent).toContain('0 questions');
     expect(inactive(fixture)[0].querySelector('input')).toBeNull();
-    expect(text(fixture)).toContain('Distributed 10 of 20');
-    expect(startButton(fixture)!.disabled).toBe(true);
+    expect(text(fixture)).toContain('Distributed 15 of 15');
+    expect(startButton(fixture)!.disabled).toBe(false);
+  });
+
+  it('after a language switch with enough questions keeps the total; back in the first language it is not raised again', async () => {
+    const fixture = await ready();
+
+    await switchTo(fixture, 'en');
+    api.answer(1, { fields: [languageField('en', { b: { junior: 2, middle: 1 }, c: {} })] });
+    await fixture.whenStable();
+    expect(totalInput(fixture).value).toBe('15');
+
+    await switchTo(fixture, 'uk');
+    await fixture.whenStable();
+
+    expect(totalInput(fixture).value).toBe('15');
   });
 
   it('uk → en → uk ends with the kept Ukrainian catalog at once and drops the English answer (PRP-034)', async () => {
@@ -1123,5 +1240,4 @@ describe('Setup page after a language switch (PRP-028, spec 3.7)', () => {
       expect(text(fixture)).not.toContain(SLOW_EN);
     });
   });
-
 });

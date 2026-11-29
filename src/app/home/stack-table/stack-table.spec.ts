@@ -124,15 +124,76 @@ describe('StackTable', () => {
     ]);
   });
 
-  it('pads the last row with empty places: to 6 on a wide screen, of which those up to 3 also on a phone', async () => {
+  it('completes the last row of every group size at each row width: 3 on a phone, 6 and 8 (PRP-040)', async () => {
+    const sizes = [...Array.from({ length: 17 }, (_, index) => index + 1), 24];
+    const fixture = TestBed.createComponent(StackTable);
+    fixture.componentRef.setInput('field', {
+      ...field(),
+      directions: sizes.map((size) => ({
+        id: `d-${size}`,
+        title: `D ${size}`,
+        stacks: Array.from({ length: size }, (_, index) => ({
+          id: `s-${size}-${index}`,
+          title: `S ${index}`,
+          topicIds: ['t-a'],
+          icon: null,
+          symbol: null,
+        })),
+      })),
+    });
+    fixture.componentRef.setInput('stackId', null);
+    await fixture.whenStable();
+
+    const groups = [...root(fixture).querySelectorAll('.group')];
+    expect(groups).toHaveLength(sizes.length);
+    groups.forEach((group, index) => {
+      const size = sizes[index];
+      const places = [...group.querySelectorAll('.place')];
+      expect(group.querySelectorAll('button.cell')).toHaveLength(size);
+      // Every place shows at one row width at least, and the widest gap decides how many there are.
+      expect(places.every((place) => place.classList.length > 1)).toBe(true);
+      for (const [width, columns] of [
+        ['narrow', 3],
+        ['medium', 6],
+        ['wide', 8],
+      ] as const) {
+        const shown = places.filter((place) => place.classList.contains(width)).length;
+        expect(shown, `${size} stacks, ${width}`).toBeLessThan(columns);
+        expect((size + shown) % columns, `${size} stacks, ${width}`).toBe(0);
+      }
+    });
+
+    // The real catalog of 2026-11-29: Backend 11, Frontend 8, DevOps & cloud 3.
+    const classes = (size: number) =>
+      [...groups[sizes.indexOf(size)].querySelectorAll('.place')].map((place) =>
+        ['narrow', 'medium', 'wide'].filter((width) => place.classList.contains(width)).join(' '),
+      );
+    expect(classes(11)).toEqual(['narrow medium wide', 'wide', 'wide', 'wide', 'wide']);
+    expect(classes(8)).toEqual(['narrow medium', 'medium', 'medium', 'medium']);
+    expect(classes(3)).toEqual(['medium wide', 'medium wide', 'medium wide', 'wide', 'wide']);
+    expect(classes(24)).toEqual([]);
+  });
+
+  it('pads the last row with empty places for a row of 8, of 6 and of 3 cells, each marked where it shows', async () => {
     const fixture = await render();
 
     const places = [...root(fixture).querySelectorAll('.group')].map((group) =>
-      [...group.querySelectorAll('.place')].map((place) => place.classList.contains('wide-only')),
+      [...group.querySelectorAll('.place')].map((place) =>
+        ['narrow', 'medium', 'wide'].filter((width) => place.classList.contains(width)).join(' '),
+      ),
     );
+    // Two stacks lack 6 places of a row of 8, 4 of a row of 6, 1 of a row of 3; one stack lacks 7, 5 and 2.
     expect(places).toEqual([
-      [false, true, true, true],
-      [false, false, true, true, true],
+      ['narrow medium wide', 'medium wide', 'medium wide', 'medium wide', 'wide', 'wide'],
+      [
+        'narrow medium wide',
+        'narrow medium wide',
+        'medium wide',
+        'medium wide',
+        'medium wide',
+        'wide',
+        'wide',
+      ],
     ]);
   });
 

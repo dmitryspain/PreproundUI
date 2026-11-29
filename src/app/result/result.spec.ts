@@ -570,7 +570,7 @@ describe('Result page: "Пройти ще раз" after a language switch (PRP-0
     expect(page().textContent).toContain('en text');
   });
 
-  it('with fewer than 10 questions left in the new language shows a clear message and sends no test', async () => {
+  it('with fewer than 10 questions left in the new language takes the test with what is left (PRP-039)', async () => {
     await finishedThenSwitched('en');
 
     await retry('en');
@@ -580,12 +580,14 @@ describe('Result page: "Пройти ще раз" after a language switch (PRP-0
     );
     await settle();
 
-    expect(api.calls).toEqual(['catalog:en']);
-    expect(url()).toBe('/result');
-    expect(alert()).toBe(
-      'There are not enough questions in this language for these settings. Change them on the setup page.',
-    );
-    expect(sessions.language()).toBe('uk');
+    expect(api.calls).toEqual(['catalog:en', 'test:en']);
+    expect(api.requests[0].topics).toEqual([
+      { topicId: 'topic-a', count: 4 },
+      { topicId: 'topic-b', count: 4 },
+    ]);
+    expect(sessions.session()?.setup.total).toBe(8);
+    expect(sessions.language()).toBe('en');
+    expect(url()).toBe('/test');
   });
 
   it('a topic of the test without questions in the new language shows the same message and sends no test', async () => {

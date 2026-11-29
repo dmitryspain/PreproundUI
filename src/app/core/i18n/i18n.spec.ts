@@ -225,7 +225,7 @@ describe('English pages', () => {
 
     const text = page().textContent ?? '';
     expect(text).toContain('Nothing found.');
-    expect(text).toContain('Between 10 and 100 questions.');
+    expect(text).toContain('Between 1 and 100 questions.');
     expect(text).toContain('Add more topics or levels (10 questions available).');
     expect(text).toContain('0 questions');
     expect(text).toContain('max 8');
