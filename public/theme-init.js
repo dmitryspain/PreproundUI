@@ -19,7 +19,7 @@
   var theme = prefs.theme;
   if (theme !== 'auto' && theme !== 'aurora' && theme !== 'daylight' && theme !== 'terminal') {
     // Missing or unknown: the default theme, in sync with DEFAULT_THEME in src/app/core/themes.ts.
-    theme = 'aurora';
+    theme = 'auto';
   }
   if (theme === 'auto') {
     // Dark system -> Aurora, light -> Daylight (AUTO_DARK / AUTO_LIGHT in themes.ts)
