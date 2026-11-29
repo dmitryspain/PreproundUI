@@ -20,19 +20,13 @@
   </ul>
 
   @if (clearing()) {
-    <div
-      #clearPanel
-      class="confirm card"
-      role="alertdialog"
-      aria-labelledby="clear-question"
-      tabindex="-1"
-    >
+    <div class="confirm card" role="alertdialog" aria-labelledby="clear-question">
       <p id="clear-question">{{ 'history.clearQuestion' | t }}</p>
       <div class="pair">
         <button type="button" class="btn btn-primary" (click)="confirmClear()">
           {{ 'history.clearConfirm' | t }}
         </button>
-        <button type="button" class="btn" (click)="cancelClear()">
+        <button #cancelButton type="button" class="btn" (click)="cancelClear()">
           {{ 'history.clearCancel' | t }}
         </button>
       </div>

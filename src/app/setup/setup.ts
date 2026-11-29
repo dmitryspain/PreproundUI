@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { distinctUntilChanged, map, skip } from 'rxjs';
 import { errorText } from '../core/api.service';
 import { CatalogService } from '../core/catalog.service';
 import { SECONDS_PER_QUESTION } from '../core/config';
@@ -25,7 +27,15 @@ interface TopicRow {
   count: number;
 }
 
-/** `/setup`: the user builds a test from the catalog (spec 3.1); `?stack=<id>` comes from the start page's table. */
+/** Router navigation state of `/setup`: "Нові налаштування" on `/result` puts the settings of the test just finished. */
+export interface SetupState {
+  prefill?: TestSetup;
+}
+
+/**
+ * `/setup`: the user builds a test from the catalog (spec 3.1); `?stack=<id>` comes from the start page's table,
+ * the settings of the previous test from "Нові налаштування" (spec 3.4).
+ */
 @Component({
   imports: [TPipe, TpPipe, RichPipe, RouterLink],
   selector: 'app-setup',
@@ -37,8 +47,15 @@ export class Setup {
   private readonly session = inject(TestSessionService);
   private readonly router = inject(Router);
 
-  /** The stack of `?stack=`, put into the form by the first catalog; taken once, as the form keeps the choice. */
-  private pendingStackId = inject(ActivatedRoute).snapshot.queryParamMap.get('stack');
+  private readonly route = inject(ActivatedRoute);
+
+  /**
+   * The stack of `?stack=`, put into the form by the first catalog, or by the catalog once it comes when the
+   * parameter changes on this page later; `null` once applied.
+   */
+  private pendingStackId = this.route.snapshot.queryParamMap.get('stack');
+  /** The settings of the previous test, put into the form by the first catalog after the stack; taken once. */
+  private pendingPrefill = prefillOf(this.router);
 
   protected readonly minQuestions = MIN_QUESTIONS;
   protected readonly maxQuestions = MAX_QUESTIONS;
@@ -139,9 +156,30 @@ export class Setup {
         untracked(() => {
           this.applyCatalog(catalog);
           this.applyStackParam(catalog);
+          this.applyPrefill(catalog);
         });
       }
     });
+
+    // Back/Forward between two `/setup?stack=…` keeps this page: a new stack replaces the topics, as in the select.
+    // The first value is the snapshot, already pending; a dropped parameter leaves the form as it is.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('stack')),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe((stackId) => {
+        if (!stackId) {
+          return;
+        }
+        this.pendingStackId = stackId;
+        const catalog = this.catalog();
+        if (catalog) {
+          this.applyStackParam(catalog);
+        }
+      });
   }
 
   /** Levels, topics and stack belong to the field, so switching it starts the setup over. */
@@ -250,7 +288,7 @@ export class Setup {
     this.starting.set(true);
     this.startError.set(null);
     try {
-      await this.session.start(setup, field);
+      await this.session.start(setup, field, this.stackId());
       await this.router.navigate(['/test']);
     } catch (error) {
       this.startError.set(errorText(error));
@@ -281,6 +319,49 @@ export class Setup {
         this.selectStack(stackId);
         return;
       }
+    }
+  }
+
+  /**
+   * The settings of the previous test against the catalog as it is now, in the language on screen: its levels,
+   * topics in their order, counts, total and timer, when it was a test of the selected field. As after a language
+   * switch, counts above the maxima drop to them, a topic without questions turns inactive, the total drops
+   * by spec 3.1, item 4, and a topic the catalog no longer has is skipped.
+   */
+  private applyPrefill(catalog: Catalog): void {
+    const prefill = this.pendingPrefill;
+    this.pendingPrefill = null;
+    const field = catalog.fields.find((candidate) => candidate.id === this.fieldId());
+    if (!prefill || !field || prefill.fieldId !== field.id) {
+      return;
+    }
+
+    const wanted = new Set(prefill.levelIds);
+    const kept = byRank(field.levels)
+      .map((level) => level.id)
+      .filter((id) => wanted.has(id));
+    const levelIds = kept.length > 0 ? kept : this.levelIds();
+    this.levelIds.set(levelIds);
+
+    const topics = new Map(field.topics.map((topic) => [topic.id, topic]));
+    const before = prefill.topics.filter((share) => topics.has(share.topicId));
+    const after = before.map((share) => {
+      const topic = topics.get(share.topicId)!;
+      const max = maxFor(topic, levelIds);
+      return { topic, max, count: Math.min(share.count, max) };
+    });
+    this.rows.set(after);
+    this.total.set(prefill.total);
+    this.timerEnabled.set(prefill.timerEnabled);
+    const lowered = this.fitTotal();
+
+    // The same rule as in `applyCatalog`.
+    if (
+      lowered ||
+      after.length < prefill.topics.length ||
+      after.some((row, index) => isActive(row) && !isActive(before[index]))
+    ) {
+      this.redistribute();
     }
   }
 
@@ -361,6 +442,21 @@ export class Setup {
       return rows.map((row, index) => ({ ...row, count: counts[index] }));
     });
   }
+}
+
+/**
+ * `prefill` of the navigation that opens the page. The first navigation of the app is a page load: the browser
+ * keeps the history state over a reload, but the test it came from is gone by then, so only `?stack=` applies.
+ */
+function prefillOf(router: Router): TestSetup | null {
+  const navigation = router.currentNavigation();
+  if (!navigation?.previousNavigation) {
+    return null;
+  }
+  const prefill = (navigation.extras.state as SetupState | undefined)?.prefill;
+  return prefill && Array.isArray(prefill.levelIds) && Array.isArray(prefill.topics)
+    ? prefill
+    : null;
 }
 
 function byRank(levels: readonly Level[]): Level[] {

@@ -21,7 +21,13 @@
       >
         {{ 'result.retry' | t }}
       </button>
-      <a class="btn btn-wrap" routerLink="/">{{ 'result.newSetup' | t }}</a>
+      <a
+        class="btn btn-wrap"
+        routerLink="/setup"
+        [queryParams]="newSetupQuery"
+        [state]="newSetupState"
+        >{{ 'result.newSetup' | t }}</a
+      >
     </div>
   </app-result-view>
 }

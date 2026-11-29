@@ -100,7 +100,8 @@ export class TestRun {
   });
 
   private readonly confirmPanel = viewChild<ElementRef<HTMLElement>>('confirmPanel');
-  private readonly leavePanel = viewChild<ElementRef<HTMLElement>>('leavePanel');
+  /** The safe answer of the "leave the test?" panel: it takes the focus when the panel opens (WAI-ARIA alertdialog). */
+  private readonly stayButton = viewChild<ElementRef<HTMLElement>>('stayButton');
   /** Settles the pending `confirmLeave()`; `null` while the panel is closed. */
   private resolveLeave: ((leave: boolean) => void) | null = null;
   /** Where the focus was before the panel took it, to give it back on "stay". */
@@ -201,7 +202,7 @@ export class TestRun {
       this.focusBeforeLeave = active instanceof HTMLElement ? active : null;
     }
     this.leaving.set(true);
-    afterNextRender(() => this.leavePanel()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => this.stayButton()?.nativeElement.focus(), { injector: this.injector });
     return new Promise((resolve) => (this.resolveLeave = resolve));
   }
 
@@ -214,9 +215,11 @@ export class TestRun {
     if (!this.leaving()) {
       return;
     }
+    // Read before `closeLeave`, which forgets it.
+    const back = this.focusBeforeLeave;
     this.closeLeave(false);
-    if (this.focusBeforeLeave?.isConnected) {
-      this.focusBeforeLeave.focus();
+    if (back?.isConnected) {
+      back.focus();
     }
   }
 

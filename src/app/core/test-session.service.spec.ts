@@ -113,7 +113,15 @@ describe('TestSessionService.start', () => {
         excludeQuestionIds: [],
       },
     ]);
-    expect(service.session()).toEqual({ field: FIELD, setup: SETUP, test: TEST });
+    // PRP-043: without a stack the session keeps `stackId: null`; it never goes into the request.
+    expect(service.session()).toEqual({ field: FIELD, setup: SETUP, stackId: null, test: TEST });
+  });
+
+  it('keeps the stack of the form in the session only, not in the request or the history (PRP-043)', async () => {
+    await service.start(SETUP, FIELD, 'stack-x');
+
+    expect(service.session()?.stackId).toBe('stack-x');
+    expect(JSON.stringify(api.requests)).not.toContain('stack-x');
   });
 
   it('keeps the previous session and rejects with the ApiError when the request fails', async () => {

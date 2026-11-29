@@ -140,6 +140,10 @@ describe('Result page', () => {
       (b) => b.textContent?.trim() === label,
     )!;
   const retryButton = () => button('Пройти ще раз з тими самими налаштуваннями');
+  const newSetupLink = () =>
+    [...page().querySelectorAll<HTMLAnchorElement>('a')].find(
+      (a) => a.textContent?.trim() === 'Нові налаштування',
+    )!;
 
   /** Lets the awaited navigation inside `finish()` / `retry()` run. */
   async function settle(): Promise<void> {
@@ -352,17 +356,34 @@ describe('Result page', () => {
     expect(sessions.saveFailed()).toBe(false);
   });
 
-  it('"Нові налаштування" opens /', async () => {
+  it('"Нові налаштування" of a test without a stack opens /setup without ?stack= (PRP-043)', async () => {
     await finish({});
 
-    const link = [...page().querySelectorAll<HTMLAnchorElement>('a')].find(
-      (a) => a.textContent?.trim() === 'Нові налаштування',
-    )!;
-    expect(link.getAttribute('href')).toBe('/');
+    const link = newSetupLink();
+    expect(link.getAttribute('href')).toBe('/setup');
     link.click();
     await settle();
 
-    expect(url()).toBe('/');
+    expect(url()).toBe('/setup');
+  });
+
+  it('"Нові налаштування" of a test from a stack opens /setup?stack=<id>; "Пройти ще раз" keeps the stack (PRP-043)', async () => {
+    api.reply = () => of(TEST);
+    await sessions.start(setup(false), FIELD, 'stack-x');
+    await sessions.finish({});
+    await settle();
+    expect(newSetupLink().getAttribute('href')).toBe('/setup?stack=stack-x');
+
+    retryButton().click();
+    await settle();
+    expect(url()).toBe('/test');
+    expect(sessions.session()?.stackId).toBe('stack-x');
+
+    await sessions.finish({});
+    await settle();
+    newSetupLink().click();
+    await settle();
+    expect(url()).toBe('/setup?stack=stack-x');
   });
 });
 

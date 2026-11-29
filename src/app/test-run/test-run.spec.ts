@@ -688,7 +688,7 @@ describe('Leaving a running test', () => {
     await settle();
   }
 
-  it('the logo asks in the page (not confirm()), focuses the panel; "Залишитись" keeps the question, the answer and the running timer', async () => {
+  it('the logo asks in the page (not confirm()), focuses "Залишитись" (PRP-043); "Залишитись" keeps the question, the answer and the running timer', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     await click(button('Далі'));
     await click(root().querySelectorAll<HTMLInputElement>('.options input')[0]);
@@ -697,7 +697,10 @@ describe('Leaving a running test', () => {
     await click(logo());
 
     expect(panel()?.textContent).toContain('Вийти з тесту? Відповіді не збережуться.');
-    expect(document.activeElement).toBe(panel());
+    // WAI-ARIA alertdialog: the safe answer takes the focus, the panel itself is not focusable (PRP-043).
+    expect(document.activeElement).toBe(button('Залишитись'));
+    expect(panel()!.hasAttribute('tabindex')).toBe(false);
+    expect(panel()!.getAttribute('aria-labelledby')).toBe('leave-question');
     expect(confirm).not.toHaveBeenCalled();
     expect(router.url).toBe('/test');
 
@@ -718,6 +721,30 @@ describe('Leaving a running test', () => {
     // The header is still the one of a running test.
     expect(root().querySelector('header app-language-switch')).toBeNull();
     confirm.mockRestore();
+  });
+
+  it('keyboard: the focused logo → Enter → "Залишитись" has the focus; Escape closes the panel and gives the focus back to the logo (PRP-043)', async () => {
+    logo().focus();
+    expect(document.activeElement).toBe(logo());
+
+    await click(logo());
+    expect(document.activeElement).toBe(button('Залишитись'));
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(logo());
+  });
+
+  it('"Залишитись" gives the focus back to where it was before the panel (PRP-043)', async () => {
+    logo().focus();
+    await click(logo());
+
+    await click(button('Залишитись'));
+
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(logo());
   });
 
   it('Escape cancels like "Залишитись"', async () => {

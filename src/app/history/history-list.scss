@@ -66,11 +66,6 @@
   gap: var(--sp-3);
   border-color: color-mix(in oklab, var(--warn) 50%, transparent);
   background-image: linear-gradient(var(--warn-soft), var(--warn-soft));
-
-  // Takes the focus when it opens; the panel itself is not a control, so no focus ring around it.
-  &:focus {
-    outline: none;
-  }
 }
 
 .pair {

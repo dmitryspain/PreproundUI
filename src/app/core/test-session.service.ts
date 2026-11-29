@@ -17,6 +17,8 @@ export interface TestSession {
   /** Catalog field of the test: titles of its topics and levels for `/test` and `/result`. */
   field: Field;
   setup: TestSetup;
+  /** The stack picked in the form on "Почати", for "Нові налаштування"; only in memory, never in the history. */
+  stackId: string | null;
   test: Test;
 }
 
@@ -62,8 +64,9 @@ export class TestSessionService {
   /**
    * The only place that builds the body of `POST /api/tests`, so "try again" and "already seen"
    * change just this method. Keeps the previous session when the request fails; rejects with an `ApiError`.
+   * `stackId` only goes along to the session: the request does not need it.
    */
-  async start(setup: TestSetup, field: Field): Promise<void> {
+  async start(setup: TestSetup, field: Field, stackId: string | null = null): Promise<void> {
     // Inactive topics have no questions on the selected levels, and the API rejects a count of 0.
     const topics = setup.topics
       .filter(isActive)
@@ -81,7 +84,7 @@ export class TestSessionService {
     // Read together with the request, which takes the same language for its `lang`.
     const language = this.i18n.language();
     const test = await firstValueFrom(this.api.createTest(request));
-    this.current.set({ field, setup, test });
+    this.current.set({ field, setup, stackId, test });
     this.contentLanguage.set(language);
     this.startedAt.set(this.clock.now());
     this.outcome.set(null);

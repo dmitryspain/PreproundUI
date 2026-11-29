@@ -43,7 +43,8 @@ export class HistoryList {
   /** The "clear the history?" panel is open. */
   protected readonly clearing = signal(false);
 
-  private readonly clearPanel = viewChild<ElementRef<HTMLElement>>('clearPanel');
+  /** The safe answer of the "clear the history?" panel: it takes the focus when the panel opens (WAI-ARIA alertdialog). */
+  private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
   private readonly clearButton = viewChild<ElementRef<HTMLElement>>('clearButton');
 
   /**
@@ -75,7 +76,7 @@ export class HistoryList {
 
   protected requestClear(): void {
     this.clearing.set(true);
-    afterNextRender(() => this.clearPanel()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => this.cancelButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** Results and "already seen" go together (spec 3.5); the theme, accent and language stay. */

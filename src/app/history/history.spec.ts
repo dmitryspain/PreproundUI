@@ -227,6 +227,33 @@ describe('History pages', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  it('«Очистити історію» moves the focus to «Скасувати», not to the panel; «Скасувати» and Escape give it back (PRP-043)', async () => {
+    memory.values.set(HISTORY_KEY, [entry(T1, 10, ['a'])]);
+    await open('/history');
+    const panel = () => page().querySelector<HTMLElement>('.confirm[role=alertdialog]');
+
+    buttonNamed('Очистити історію')!.focus();
+    buttonNamed('Очистити історію')!.click();
+    await harness.fixture.whenStable();
+
+    expect(document.activeElement).toBe(buttonNamed('Скасувати'));
+    expect(panel()!.hasAttribute('tabindex')).toBe(false);
+    expect(panel()!.getAttribute('aria-labelledby')).toBe('clear-question');
+
+    buttonNamed('Скасувати')!.click();
+    await harness.fixture.whenStable();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(buttonNamed('Очистити історію'));
+
+    buttonNamed('Очистити історію')!.click();
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(buttonNamed('Скасувати'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(buttonNamed('Очистити історію'));
+  });
+
   it('confirming removes prepround.history.v1 and prepround.seen.v1, prepround.prefs.v1 stays', async () => {
     memory.values.set(HISTORY_KEY, [entry(T1, 10, ['a'])]);
     memory.values.set(SEEN_KEY, { a: ['q1'] });

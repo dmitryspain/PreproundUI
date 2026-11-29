@@ -16,19 +16,13 @@
 
   <!-- Opened by the canDeactivate guard of /test: the logo, browser "Back" or any other way out waits here. -->
   @if (leaving()) {
-    <div
-      #leavePanel
-      class="confirm leave card"
-      role="alertdialog"
-      aria-labelledby="leave-question"
-      tabindex="-1"
-    >
+    <div class="confirm leave card" role="alertdialog" aria-labelledby="leave-question">
       <p id="leave-question">{{ 'test.leave' | t }}</p>
       <div class="pair">
         <button type="button" class="btn btn-primary" (click)="leave()">
           {{ 'test.leaveConfirm' | t }}
         </button>
-        <button type="button" class="btn" (click)="stay()">
+        <button #stayButton type="button" class="btn" (click)="stay()">
           {{ 'test.leaveCancel' | t }}
         </button>
       </div>

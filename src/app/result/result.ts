@@ -10,6 +10,7 @@ import { TPipe } from '../core/i18n/pipes';
 import { type MessageKey, translate } from '../core/i18n/translate';
 import { Field, TestResult, TestSetup } from '../core/models';
 import { TestSession, TestSessionService } from '../core/test-session.service';
+import { SetupState } from '../setup/setup';
 import { ResultView, ResultViewModel } from './result-view';
 
 /** What "try again" starts: the settings and the catalog field, both in the language of the new test. */
@@ -41,6 +42,14 @@ export class Result {
   protected readonly view = toView(this.session, this.sessions.result());
   /** Taken once too: "try again" clears it together with the result. */
   protected readonly saveFailed = this.sessions.saveFailed();
+  /**
+   * "Нові налаштування" opens `/setup` with the stack in the URL, so it survives a reload, and the settings
+   * of this test in the navigation state, which `Setup` fits to the catalog in the language on screen.
+   */
+  protected readonly newSetupQuery = this.session?.stackId ? { stack: this.session.stackId } : null;
+  protected readonly newSetupState: SetupState | undefined = this.session
+    ? { prefill: this.session.setup }
+    : undefined;
 
   protected readonly retrying = signal(false);
   protected readonly retryError = signal<string | null>(null);
@@ -69,7 +78,7 @@ export class Result {
         this.retryError.set(translate(retake));
         return;
       }
-      await this.sessions.start(retake.setup, retake.field);
+      await this.sessions.start(retake.setup, retake.field, session.stackId);
       await this.router.navigate(['/test']);
     } catch (error) {
       this.retryError.set(errorText(error));
