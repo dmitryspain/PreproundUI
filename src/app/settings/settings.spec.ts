@@ -3,7 +3,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MEDIA, Media } from '../core/media';
 import { PREFS_KEY, PrefsService } from '../core/prefs.service';
 import { AppStorage, STORAGE } from '../core/storage';
-import { DEFAULT_HUES } from '../core/themes';
+import { translate } from '../core/i18n/translate';
+import {
+  ACCENT_PRESETS,
+  AUTO_DARK,
+  AUTO_LIGHT,
+  AUTO_THEME,
+  DEFAULT_ACCENT,
+  DEFAULT_HUES,
+  DEFAULT_THEME,
+  THEMES,
+  accentNameKey,
+} from '../core/themes';
 import { Settings } from './settings';
 import { BROWSER_LANGUAGES } from '../core/i18n/languages';
 
@@ -102,16 +113,19 @@ describe('Settings', () => {
     ]);
   });
 
-  it('marks Aurora and «Лайм» as checked when nothing is saved (PRP-034)', async () => {
+  // The values themselves are pinned once, in prefs.service.spec.ts; here the page follows the constants.
+  it('marks the default theme and accent as checked when nothing is saved (PRP-034)', async () => {
     const page = await render();
+    const order = [...THEMES.map((theme) => theme.id), AUTO_THEME.id];
+    const accent = ACCENT_PRESETS.find((preset) => preset.hue === DEFAULT_ACCENT)!;
+    const onScreen = DEFAULT_THEME === 'auto' ? AUTO_LIGHT : DEFAULT_THEME;
 
-    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual([
-      'true',
-      'false',
-      'false',
-      'false',
-    ]);
-    expect(pressed(page)).toEqual(['Лайм']);
+    expect(radios(page).map((radio) => radio.getAttribute('aria-checked'))).toEqual(
+      order.map((id) => String(id === DEFAULT_THEME)),
+    );
+    expect(pressed(page)).toEqual([translate(accentNameKey(accent.id))]);
+    expect(root.getAttribute('data-theme')).toBe(onScreen);
+    expect(slider(page).value).toBe(String(DEFAULT_ACCENT));
   });
 
   it('picks Terminal on click and moves the check to it', async () => {
@@ -128,7 +142,7 @@ describe('Settings', () => {
       'true',
       'false',
     ]);
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: 120 });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'terminal', accent: DEFAULT_ACCENT });
   });
 
   it('passes the click point to the theme switch', async () => {
@@ -196,12 +210,12 @@ describe('Settings', () => {
 
   it('follows the system theme with the slider while on auto', async () => {
     const page = await render({ theme: 'auto', accent: null });
-    expect(slider(page).value).toBe(String(DEFAULT_HUES.daylight));
+    expect(slider(page).value).toBe(String(DEFAULT_HUES[AUTO_LIGHT]));
 
     media.dark.set(true);
     await fixture.whenStable();
 
-    expect(slider(page).value).toBe(String(DEFAULT_HUES.aurora));
+    expect(slider(page).value).toBe(String(DEFAULT_HUES[AUTO_DARK]));
   });
 
   it('shows a picked accent of 0 on the slider instead of the theme hue', async () => {
@@ -220,7 +234,7 @@ describe('Settings', () => {
 
     expect(prefs.accent()).toBe(42);
     expect(root.style.getPropertyValue('--accent-h-user')).toBe('42');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 42 });
+    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: DEFAULT_THEME, accent: 42 });
     expect(pressed(page)).toEqual([]);
   });
 });

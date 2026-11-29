@@ -11,6 +11,7 @@ import { Catalog, Field, Test, TestRequest, TestSetup } from '../../core/models'
 import { PREFS_KEY } from '../../core/prefs.service';
 import { AppStorage, STORAGE } from '../../core/storage';
 import { TestSessionService } from '../../core/test-session.service';
+import { DEFAULT_ACCENT, DEFAULT_THEME } from '../../core/themes';
 
 class MemoryStorage implements AppStorage {
   readonly values = new Map<string, unknown>();
@@ -194,7 +195,11 @@ describe('Language switch', () => {
     expect(root.lang).toBe('en');
     expect(headerSwitch(page)?.textContent?.trim()).toBe('UA');
     expect(headerSwitch(page)?.getAttribute('lang')).toBe('uk');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 120, language: 'en' });
+    expect(storage.values.get(PREFS_KEY)).toEqual({
+      theme: DEFAULT_THEME,
+      accent: DEFAULT_ACCENT,
+      language: 'en',
+    });
 
     headerSwitch(page)!.click();
     await fixture.whenStable();
@@ -272,7 +277,11 @@ describe('Language switch', () => {
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Settings');
     expect(page.querySelector('#language-title')?.textContent?.trim()).toBe('Language');
     expect(root.lang).toBe('en');
-    expect(storage.values.get(PREFS_KEY)).toEqual({ theme: 'aurora', accent: 120, language: 'en' });
+    expect(storage.values.get(PREFS_KEY)).toEqual({
+      theme: DEFAULT_THEME,
+      accent: DEFAULT_ACCENT,
+      language: 'en',
+    });
   });
 
   it('with a single language there is no switch in the header and no language section on /settings', async () => {
