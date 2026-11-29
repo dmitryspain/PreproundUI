@@ -154,7 +154,8 @@ describe('Settings', () => {
     expect(slider(page).value).toBe(String(DEFAULT_ACCENT));
   });
 
-  it.each(['terminal', 'grid', 'dots'])(
+  // Every named theme except the default: clicking the one already checked changes nothing.
+  it.each(THEMES.map((theme) => theme.id).filter((id) => id !== DEFAULT_THEME))(
     'picks %s on click, applies it at once and saves it',
     async (theme) => {
       const page = await render();
