@@ -25,15 +25,6 @@
             </span>
           </button>
         }
-        @for (place of group.places; track $index) {
-          <span
-            class="place"
-            [class.narrow]="place.narrow"
-            [class.medium]="place.medium"
-            [class.wide]="place.wide"
-            aria-hidden="true"
-          ></span>
-        }
       </div>
     </div>
   }

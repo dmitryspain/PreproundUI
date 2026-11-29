@@ -2,14 +2,6 @@ import { Component, computed, input, linkedSignal, output } from '@angular/core'
 import { RichPipe, TPipe, TpPipe } from '../../core/i18n/pipes';
 import { Field, Stack, Topic } from '../../core/models';
 
-/**
- * Width of a table row on a wide table, a medium one and a phone (the SCSS picks the same); the gaps of the last row
- * are filled with empty places.
- */
-const WIDE_COLUMNS = 8;
-const MEDIUM_COLUMNS = 6;
-const NARROW_COLUMNS = 3;
-
 /** One stack as a cell of the table and as the panel's subject. */
 interface Cell {
   stack: Stack;
@@ -23,12 +15,6 @@ interface Cell {
   levels: string[];
 }
 
-interface Place {
-  narrow: boolean;
-  medium: boolean;
-  wide: boolean;
-}
-
 interface TopicLine {
   topic: Topic;
   questions: number;
@@ -38,8 +24,6 @@ interface Group {
   id: string;
   title: string;
   cells: Cell[];
-  /** Empty places after the cells, each with the row widths whose last row it completes. */
-  places: Place[];
 }
 
 /** The stack and its direction that "Take a test" hands over to the setup page. */
@@ -75,12 +59,7 @@ export class StackTable {
         const cells = direction.stacks.map((stack) =>
           toCell(stack, direction.id, direction.title, topics, field),
         );
-        return {
-          id: direction.id,
-          title: direction.title,
-          cells,
-          places: emptyPlaces(cells.length),
-        };
+        return { id: direction.id, title: direction.title, cells };
       });
   });
 
@@ -143,15 +122,4 @@ function questionsOf(topic: Topic): number {
 function fallbackSymbol(title: string): string {
   const [first = '', second = ''] = title.match(/[\p{L}\p{N}]/gu) ?? [];
   return first.toLocaleUpperCase() + second.toLocaleLowerCase();
-}
-
-/** Places that complete the last row at every row width: as many as the widest gap, each marked where it shows. */
-function emptyPlaces(count: number): Place[] {
-  const lack = (columns: number) => (columns - (count % columns)) % columns;
-  const [narrow, medium, wide] = [lack(NARROW_COLUMNS), lack(MEDIUM_COLUMNS), lack(WIDE_COLUMNS)];
-  return Array.from({ length: Math.max(medium, wide) }, (_, index) => ({
-    narrow: index < narrow,
-    medium: index < medium,
-    wide: index < wide,
-  }));
 }

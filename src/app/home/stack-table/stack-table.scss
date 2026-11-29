@@ -119,28 +119,10 @@
   mask-size: contain;
 }
 
-.place {
-  display: none;
-  aspect-ratio: 1;
-  border: var(--edge-w) dashed var(--line);
-
-  &.medium {
-    display: block;
-  }
-}
-
-// A wide table: eight cells a row, so the whole table fits a laptop screen; only the places that complete such a row.
+// A wide table: eight cells a row, so the whole table fits a laptop screen. A short last row just ends: no empty places.
 @container (min-width: 50rem) {
   .cells {
     grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-
-  .place.medium {
-    display: none;
-  }
-
-  .place.wide {
-    display: block;
   }
 }
 
@@ -306,19 +288,10 @@
   }
 }
 
-// Phone: three cells a row, and only the empty places that complete such a row.
+// Phone: three cells a row.
 @media (max-width: 559px) {
   .cells {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .place.medium,
-  .place.wide {
-    display: none;
-  }
-
-  .place.narrow {
-    display: block;
   }
 
   .cell-symbol {
