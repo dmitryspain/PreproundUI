@@ -6,4 +6,7 @@ export const environment = {
   // nor the browser names one of them (ADR 006). Read only through LANGUAGES / DEFAULT_LANGUAGE.
   languages: ['uk', 'en'] as const,
   defaultLanguage: 'en' as const,
+  // Google sign-in (ADR 007). Empty = no sign-in in the interface; PRP-055 turns it on in production.
+  // Read only through GOOGLE_CLIENT_ID.
+  googleClientId: '',
 };

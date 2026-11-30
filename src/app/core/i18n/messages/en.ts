@@ -7,6 +7,7 @@ export const en: Record<MessageKey, Message> = {
   'common.loading': 'Loading…',
   'nav.settings': 'Settings',
   'nav.history': 'History',
+  'nav.privacy': 'Privacy',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -136,6 +137,42 @@ export const en: Record<MessageKey, Message> = {
     'The color of buttons and highlights. The theme sets its brightness, so text stays readable.',
   'settings.accent.reset': 'Theme color',
   'settings.accent.hue': 'Accent hue',
+
+  /* ---- privacy (/privacy) ---- */
+  'privacy.eyebrow': 'Your data',
+  'privacy.title': 'Privacy',
+  'privacy.updated': 'Last updated {date}',
+  'privacy.owner.title': 'Who is responsible',
+  'privacy.owner.text':
+    'The author of Prepround is responsible for the data described on this page.',
+  'privacy.owner.contact': 'For questions about your data, write to',
+  'privacy.local.title': 'Without signing in',
+  'privacy.local.text':
+    'Your test history, the list of questions already seen and the settings (language, theme, accent) are kept only in the browser on this device. When you start a test, the server receives its settings together with the ids of questions already seen, so as not to repeat them, and keeps none of it.',
+  'privacy.local.erase':
+    'The "Clear history" button on the History page erases the history and the questions already seen; clearing the site data in the browser erases everything.',
+  'privacy.account.title': 'Account (Google sign-in)',
+  'privacy.account.stored.title': 'What we keep',
+  'privacy.account.stored.text':
+    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email, name and photo from Google only to show them: they stay on this device together with the session key and never reach the server.',
+  'privacy.account.purpose.title': 'Why',
+  'privacy.account.purpose.text':
+    'So that your history and the questions already seen are the same on all your devices. You turn this sync on yourself by signing in; the legal basis is providing the service you asked for (GDPR Art. 6(1)(b)).',
+  'privacy.account.retention.title': 'How long',
+  'privacy.account.retention.text':
+    'The data is kept as long as the account exists. A session on a device ends after 60 days without use, and then you need to sign in again.',
+  'privacy.account.rights.title': 'Your rights',
+  'privacy.account.rights.text':
+    'You can download all your data as a file or delete your account on the Settings page, with no emails and no waiting. Deleting erases everything at once and for good.',
+  'privacy.account.revoke': "Revoke this site's access to your Google account:",
+  'privacy.analytics.title': 'Analytics',
+  'privacy.analytics.text':
+    'Visits are counted by Cloudflare Web Analytics: page views, countries, device types and the sites you came from. It sets no cookies, writes nothing to localStorage and is not tied to signing in.',
+  'privacy.hosting.title': 'Hosting and logs',
+  'privacy.hosting.text':
+    'The site is served by Cloudflare. The API and the database run in Frankfurt (EU): the API on Render, the database on Neon. The API keeps your IP address only in memory, to limit the request rate, and does not write it to the database. The hosting providers keep their own request logs under their own rules.',
+  'privacy.age.title': 'Age',
+  'privacy.age.text': 'Prepround is not intended for children under 16.',
 
   /* ---- themes (names Aurora, Daylight, Terminal are brand names in core/themes.ts) ---- */
   'theme.aurora.description': 'Dark glass with a living gradient glow',

@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { I18n } from '../core/i18n/i18n.service';
 import { languageNameKey } from '../core/i18n/languages';
 import { TPipe } from '../core/i18n/pipes';
@@ -23,7 +24,7 @@ interface ThemeOption {
 
 /** `/settings`: the language, the theme and the accent of the interface, kept on this device. */
 @Component({
-  imports: [ThemePreview, TPipe],
+  imports: [RouterLink, ThemePreview, TPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',

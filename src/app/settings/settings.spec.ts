@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MEDIA, Media } from '../core/media';
 import { PREFS_KEY, PrefsService } from '../core/prefs.service';
 import { AppStorage, STORAGE } from '../core/storage';
@@ -58,6 +59,7 @@ describe('Settings', () => {
     TestBed.configureTestingModule({
       imports: [Settings],
       providers: [
+        provideRouter([]),
         { provide: STORAGE, useValue: storage },
         { provide: MEDIA, useValue: media },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
@@ -265,5 +267,12 @@ describe('Settings', () => {
     expect(root.style.getPropertyValue('--accent-h-user')).toBe('42');
     expect(storage.values.get(PREFS_KEY)).toEqual({ theme: DEFAULT_THEME, accent: 42 });
     expect(pressed(page)).toEqual([]);
+  });
+
+  it('links «Конфіденційність» to /privacy', async () => {
+    const page = await render();
+
+    const link = page.querySelector<HTMLAnchorElement>('a[href="/privacy"]');
+    expect(link?.textContent?.trim()).toBe('Конфіденційність');
   });
 });

@@ -105,3 +105,53 @@ describe('App header', () => {
     expect(page.querySelector('header app-language-switch')).not.toBeNull();
   });
 });
+
+describe('App footer', () => {
+  const inProgress = signal(false);
+
+  beforeEach(() => {
+    inProgress.set(false);
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([
+          { path: '', component: Blank },
+          { path: 'privacy', component: Blank },
+        ]),
+        { provide: TestSessionService, useValue: { inProgress } },
+        { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+      ],
+    });
+  });
+
+  const footerLinks = (page: HTMLElement) =>
+    Array.from(page.querySelectorAll<HTMLAnchorElement>('footer a')).map((link) => ({
+      href: link.getAttribute('href'),
+      text: link.textContent?.trim(),
+    }));
+
+  it('links «Конфіденційність» to /privacy under the page, after <main>', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(footerLinks(page)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
+    const footer = page.querySelector('footer')!;
+    expect(footer.closest('main')).toBeNull();
+    expect(page.querySelector('main')!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('hides the footer while a test is in progress and brings it back after', async () => {
+    inProgress.set(true);
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('footer')).toBeNull();
+    expect(page.querySelector('a[href="/privacy"]')).toBeNull();
+
+    inProgress.set(false);
+    await fixture.whenStable();
+    expect(footerLinks(page)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
+  });
+});

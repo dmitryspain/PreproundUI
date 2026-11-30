@@ -7,6 +7,18 @@ export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   factory: () => environment.apiBaseUrl,
 });
 
+/**
+ * OAuth client id of Google sign-in (ADR 007). An empty string means sign-in is off: no sign-in in the interface
+ * and no account section on `/privacy`. Code reads it only through this token.
+ */
+export const GOOGLE_CLIENT_ID = new InjectionToken<string>('GOOGLE_CLIENT_ID', {
+  providedIn: 'root',
+  factory: () => environment.googleClientId,
+});
+
+/** Where to write about the data (`/privacy`). The single place to change once there is a mailbox on the domain. */
+export const CONTACT_EMAIL = 'prepround.app@gmail.com';
+
 /** Time the timer gives for one question (spec 3.1, item 6): 20 questions get 20 minutes. */
 export const SECONDS_PER_QUESTION = 60;
 

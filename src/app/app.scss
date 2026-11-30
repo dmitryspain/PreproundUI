@@ -126,3 +126,22 @@
   margin: 0 auto;
   padding: var(--sp-5) var(--space-page) var(--sp-7);
 }
+
+// Small and quiet under the page; the page's bottom padding keeps it off the content.
+.footer {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-3) var(--space-page) var(--sp-5);
+  font-size: var(--fs-sm);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink-3);
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}

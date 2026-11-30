@@ -7,4 +7,7 @@ export const environment = {
   // a gap (rule 12). Ship only after the prod import of the translation, or English opens without questions.
   languages: ['uk', 'en'] as const,
   defaultLanguage: 'en' as const,
+  // Google sign-in (ADR 007). Empty = no sign-in in the interface; PRP-055 turns it on in production.
+  // Read only through GOOGLE_CLIENT_ID.
+  googleClientId: '',
 };

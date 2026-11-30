@@ -128,3 +128,14 @@
     oklch(var(--accent-l) var(--accent-c) 360)
   );
 }
+
+// What is kept and where (spec 3.8): a plain link under the cards.
+.privacy {
+  font-size: var(--fs-sm);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,42 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  // The reading column inside the wide shell.
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.updated {
+  font-size: var(--fs-sm);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--ink-2);
+  line-height: 1.6;
+
+  .card-title {
+    color: var(--ink);
+  }
+}
+
+.account h3 {
+  margin-top: var(--sp-2);
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+
+// A long address must wrap on a 390 px phone instead of widening the page.
+a {
+  overflow-wrap: anywhere;
+}

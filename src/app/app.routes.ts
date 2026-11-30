@@ -5,6 +5,7 @@ import { TestSessionService } from './core/test-session.service';
 import { HistoryList } from './history/history-list';
 import { HistoryResult, historyId } from './history/history-result';
 import { Home } from './home/home';
+import { Privacy } from './privacy/privacy';
 import { Result } from './result/result';
 import { Settings } from './settings/settings';
 import { Setup } from './setup/setup';
@@ -47,5 +48,6 @@ export const routes: Routes = [
   { path: 'history', component: HistoryList },
   { path: 'history/:id', component: HistoryResult, canActivate: [historyEntryExists] },
   { path: 'settings', component: Settings },
+  { path: 'privacy', component: Privacy },
   { path: '**', redirectTo: '' },
 ];

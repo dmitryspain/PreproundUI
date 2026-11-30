@@ -1,0 +1,56 @@
+<header class="head">
+  <p class="eyebrow">{{ 'privacy.eyebrow' | t }}</p>
+  <h1 class="page-title">{{ 'privacy.title' | t }}</h1>
+  <p class="muted updated">{{ 'privacy.updated' | t: { date: updated() } }}</p>
+</header>
+
+<section class="card" aria-labelledby="privacy-owner">
+  <h2 class="card-title" id="privacy-owner">{{ 'privacy.owner.title' | t }}</h2>
+  <p>{{ 'privacy.owner.text' | t }}</p>
+  <p>
+    {{ 'privacy.owner.contact' | t }}
+    <a class="contact" [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>
+  </p>
+</section>
+
+<section class="card" aria-labelledby="privacy-local">
+  <h2 class="card-title" id="privacy-local">{{ 'privacy.local.title' | t }}</h2>
+  <p>{{ 'privacy.local.text' | t }}</p>
+  <p>{{ 'privacy.local.erase' | t }}</p>
+</section>
+
+<!-- Only in a build with Google sign-in (an empty GOOGLE_CLIENT_ID turns it off), spec 3.8. -->
+@if (accountEnabled) {
+  <section class="card account" aria-labelledby="privacy-account">
+    <h2 class="card-title" id="privacy-account">{{ 'privacy.account.title' | t }}</h2>
+    <h3>{{ 'privacy.account.stored.title' | t }}</h3>
+    <p>{{ 'privacy.account.stored.text' | t }}</p>
+    <h3>{{ 'privacy.account.purpose.title' | t }}</h3>
+    <p>{{ 'privacy.account.purpose.text' | t }}</p>
+    <h3>{{ 'privacy.account.retention.title' | t }}</h3>
+    <p>{{ 'privacy.account.retention.text' | t }}</p>
+    <h3>{{ 'privacy.account.rights.title' | t }}</h3>
+    <p>{{ 'privacy.account.rights.text' | t }}</p>
+    <p>
+      {{ 'privacy.account.revoke' | t }}
+      <a [href]="googlePermissionsUrl" target="_blank" rel="noopener"
+        >myaccount.google.com/permissions</a
+      >
+    </p>
+  </section>
+}
+
+<section class="card" aria-labelledby="privacy-analytics">
+  <h2 class="card-title" id="privacy-analytics">{{ 'privacy.analytics.title' | t }}</h2>
+  <p>{{ 'privacy.analytics.text' | t }}</p>
+</section>
+
+<section class="card" aria-labelledby="privacy-hosting">
+  <h2 class="card-title" id="privacy-hosting">{{ 'privacy.hosting.title' | t }}</h2>
+  <p>{{ 'privacy.hosting.text' | t }}</p>
+</section>
+
+<section class="card" aria-labelledby="privacy-age">
+  <h2 class="card-title" id="privacy-age">{{ 'privacy.age.title' | t }}</h2>
+  <p>{{ 'privacy.age.text' | t }}</p>
+</section>
