@@ -1,17 +1,21 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { AuthStore } from './auth.store';
 import { API_BASE_URL } from './config';
-import { apiErrorKey } from './i18n/errors';
+import { accountErrorKey, apiErrorKey } from './i18n/errors';
 import { I18n } from './i18n/i18n.service';
-import { translate } from './i18n/translate';
+import { MessageKey, translate } from './i18n/translate';
 import {
+  Account,
+  AccountExport,
   ApiError,
   ApiStatus,
   Catalog,
   Field,
   Question,
   QuestionType,
+  SignIn,
   Test,
   TestRequest,
 } from './models';
@@ -77,6 +81,19 @@ interface QuestionDto {
   explanation: string;
 }
 
+/** Answer of `POST /api/auth/google` (spec 5.4). */
+interface SignInDto {
+  token: string;
+  expiresAt: string;
+  user: { createdAt: string };
+}
+
+/** Answer of `GET /api/me` (spec 5.5). */
+interface AccountDto {
+  createdAt: string;
+  provider: string;
+}
+
 /** The only place that talks to the API over HTTP. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -85,6 +102,7 @@ export class ApiService {
   // Error texts and content come in the language on screen: injecting it here resolves the language
   // even before any page has rendered.
   private readonly i18n = inject(I18n);
+  private readonly auth = inject(AuthStore);
 
   /** Never errors: an API that cannot be reached is reported as `unavailable`. */
   health(): Observable<ApiStatus> {
@@ -124,6 +142,61 @@ export class ApiService {
   }
 
   /**
+   * Exchanges the ID token from the Google button for a session of the app (spec 5.4). The body is the credential
+   * alone: the name and email in it are the device's business. Errors only with {@link ApiError}.
+   */
+  signInWithGoogle(credential: string): Observable<SignIn> {
+    return this.http.post<SignInDto>(`${this.baseUrl}/auth/google`, { credential }).pipe(
+      map((dto): SignIn => ({
+        token: dto.token,
+        expiresAt: dto.expiresAt,
+        createdAt: dto.user.createdAt,
+      })),
+      catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+    );
+  }
+
+  /** Ends the session of this device on the server (spec 5.4). Errors only with {@link ApiError}. */
+  signOut(): Observable<void> {
+    return this.http
+      .delete<void>(`${this.baseUrl}/auth/session`, { headers: this.bearer() })
+      .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
+  }
+
+  /** Errors only with {@link ApiError}; `unauthorized` when the session is gone. */
+  me(): Observable<Account> {
+    return this.http.get<AccountDto>(`${this.baseUrl}/me`, { headers: this.bearer() }).pipe(
+      map((dto): Account => ({ createdAt: dto.createdAt, provider: dto.provider })),
+      catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+    );
+  }
+
+  /** Deletes the account and everything of it at once (spec 5.5). Errors only with {@link ApiError}. */
+  deleteAccount(): Observable<void> {
+    return this.http
+      .delete<void>(`${this.baseUrl}/me`, { headers: this.bearer() })
+      .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
+  }
+
+  /** Everything the server keeps about the user, as it is (spec 5.5). Errors only with {@link ApiError}. */
+  exportAccount(): Observable<AccountExport> {
+    return this.http
+      .get<AccountExport>(`${this.baseUrl}/me/export`, { headers: this.bearer() })
+      .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
+  }
+
+  /**
+   * `Authorization` of the account endpoints (spec 5), read at the moment of the request. Without a session
+   * there is none, and the API answers `401`, which signs the device out.
+   */
+  private bearer(): HttpHeaders {
+    const token = this.auth.token();
+    return token === null
+      ? new HttpHeaders()
+      : new HttpHeaders({ Authorization: `Bearer ${token}` });
+  }
+
+  /**
    * `lang` of a content request (spec 5): the language on screen when the request is made. Added here,
    * so no caller can forget it; the body never carries it.
    */
@@ -138,9 +211,12 @@ export function errorText(error: unknown): string {
 }
 
 /** Worded in the language on screen at the moment of the error. */
-function toApiError(error: unknown): ApiError {
+function toApiError(
+  error: unknown,
+  keyOf: (status: number, code: string | null) => MessageKey = apiErrorKey,
+): ApiError {
   if (error instanceof HttpErrorResponse) {
-    return new ApiError(translate(apiErrorKey(error.status, codeOf(error.error))));
+    return new ApiError(translate(keyOf(error.status, codeOf(error.error))), error.status === 401);
   }
   // A body that does not match the contract.
   return new ApiError(translate('errors.server'));

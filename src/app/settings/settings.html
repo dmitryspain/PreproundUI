@@ -100,6 +100,73 @@
   </section>
 }
 
+<!-- Only in a build with Google sign-in (an empty GOOGLE_CLIENT_ID turns it off), spec 3.8. -->
+@if (accountEnabled) {
+  <section class="card" aria-labelledby="account-title" [attr.aria-busy]="busy()">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title" id="account-title">{{ 'settings.account.title' | t }}</h2>
+        <p class="card-sub">{{ 'settings.account.sub' | t }}</p>
+      </div>
+    </div>
+
+    <div class="account">
+      @if (auth.user(); as user) {
+        <p class="signed-in">
+          {{ 'settings.account.signedInAs' | t: { name: user.name, email: user.email } }}
+        </p>
+
+        @if (deleting()) {
+          <div class="confirm card" role="alertdialog" aria-labelledby="delete-question">
+            <p id="delete-question">{{ 'settings.account.deleteQuestion' | t }}</p>
+            <div class="pair">
+              <button type="button" class="btn btn-primary" (click)="confirmDelete()">
+                {{ 'settings.account.deleteConfirm' | t }}
+              </button>
+              <button #cancelButton type="button" class="btn" (click)="cancelDelete()">
+                {{ 'settings.account.deleteCancel' | t }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="account-actions">
+            <button type="button" class="btn" [disabled]="busy()" (click)="signOut()">
+              {{ 'settings.account.signOut' | t }}
+            </button>
+            <button type="button" class="btn" [disabled]="busy()" (click)="exportData()">
+              {{ 'settings.account.export' | t }}
+            </button>
+            <button
+              #deleteButton
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="busy()"
+              (click)="requestDelete()"
+            >
+              {{ 'settings.account.delete' | t }}
+            </button>
+          </div>
+        }
+      } @else {
+        @if (auth.sessionEnded()) {
+          <p class="callout warn" role="status">{{ 'errors.sessionEnded' | t }}</p>
+        }
+        <div class="sign-in">
+          <div #googleButton class="google-button"></div>
+          <a routerLink="/privacy">{{ 'settings.account.privacy' | t }}</a>
+        </div>
+        @if (googleUnavailable()) {
+          <p class="callout error" role="alert">{{ 'settings.account.googleUnavailable' | t }}</p>
+        }
+      }
+
+      @if (accountError(); as message) {
+        <p class="callout error" role="alert">{{ message }}</p>
+      }
+    </div>
+  </section>
+}
+
 <p class="privacy">
   <a routerLink="/privacy">{{ 'nav.privacy' | t }}</a>
 </p>

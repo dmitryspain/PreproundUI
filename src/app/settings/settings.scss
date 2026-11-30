@@ -139,3 +139,50 @@
     min-height: 44px;
   }
 }
+
+// ---- account (spec 3.8) ----
+.account {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+// A long email must not widen the page on a phone.
+.signed-in {
+  overflow-wrap: anywhere;
+}
+
+.account-actions,
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+
+  > .btn {
+    flex: 1 1 9rem;
+  }
+}
+
+.sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+// Google draws the button in an iframe of its own; the box only keeps the row from jumping while it loads.
+.google-button {
+  min-height: 44px;
+}
+
+.confirm {
+  display: grid;
+  gap: var(--sp-3);
+  border-color: color-mix(in oklab, var(--warn) 50%, transparent);
+  background-image: linear-gradient(var(--warn-soft), var(--warn-soft));
+}

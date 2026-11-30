@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { GOOGLE_CLIENT_ID } from '../core/config';
 import { MEDIA, Media } from '../core/media';
 import { PREFS_KEY, PrefsService } from '../core/prefs.service';
 import { AppStorage, STORAGE } from '../core/storage';
@@ -63,6 +64,9 @@ describe('Settings', () => {
         { provide: STORAGE, useValue: storage },
         { provide: MEDIA, useValue: media },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+        // A build without sign-in: these tests must not follow the dev value of googleClientId
+        // (the account section is in settings.account.spec.ts).
+        { provide: GOOGLE_CLIENT_ID, useValue: '' },
       ],
     });
     prefs = TestBed.inject(PrefsService);

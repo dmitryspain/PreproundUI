@@ -11,6 +11,12 @@ const CATALOG_CHANGED: ReadonlySet<string> = new Set([
   'Test.NotEnoughQuestions',
 ]);
 
+/** `400` of `POST /api/auth/google`: Google's answer did not hold up, and signing in again may help. */
+const CREDENTIAL_REJECTED: ReadonlySet<string> = new Set([
+  'Auth.CredentialRequired',
+  'Auth.InvalidCredential',
+]);
+
 /**
  * Which text explains a failed API call. Worded by status and `code` only: the server's `message` is meant
  * for developers and is in one language, so the interface never shows it (ADR 006).
@@ -20,11 +26,31 @@ export function apiErrorKey(status: number, code: string | null): MessageKey {
   if (status === 0) {
     return 'errors.network';
   }
+  if (status === 401) {
+    return 'errors.sessionEnded';
+  }
   if (status === 429) {
     return 'errors.tooManyRequests';
   }
   if (status === 400) {
-    return code !== null && CATALOG_CHANGED.has(code) ? 'errors.catalogChanged' : 'errors.rejected';
+    if (code !== null && CATALOG_CHANGED.has(code)) {
+      return 'errors.catalogChanged';
+    }
+    return code !== null && CREDENTIAL_REJECTED.has(code)
+      ? 'errors.signInRejected'
+      : 'errors.rejected';
+  }
+  if (status === 503 && code === 'Auth.SignInDisabled') {
+    return 'errors.signInDisabled';
   }
   return 'errors.server';
+}
+
+/**
+ * The same for sign-in and the account (spec 5.4, 5.5), where a `400` the user cannot fix
+ * is a rejected request in general, not rejected test settings.
+ */
+export function accountErrorKey(status: number, code: string | null): MessageKey {
+  const key = apiErrorKey(status, code);
+  return key === 'errors.rejected' ? 'errors.requestRejected' : key;
 }

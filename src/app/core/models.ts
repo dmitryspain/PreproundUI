@@ -3,10 +3,47 @@ export type ApiStatus = 'available' | 'unavailable';
 
 /** A failed API call; `message` is already the text to show to the user. */
 export class ApiError extends Error {
-  constructor(message: string) {
+  /** `unauthorized`: the API answered `401`, so the session on this device is gone (spec 5). */
+  constructor(
+    message: string,
+    readonly unauthorized = false,
+  ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/** What `POST /api/auth/google` gives (spec 5.4). */
+export interface SignIn {
+  /** Opaque; goes to `Authorization: Bearer`. */
+  token: string;
+  /** ISO 8601 in UTC. Decides nothing: the server extends the session with use, so only a `401` ends it. */
+  expiresAt: string;
+  /** When the account was created, ISO 8601 in UTC. */
+  createdAt: string;
+}
+
+/** `GET /api/me` (spec 5.5). */
+export interface Account {
+  createdAt: string;
+  provider: string;
+}
+
+/** `GET /api/me/export` (spec 5.5) exactly as the server sent it: the file must keep every field of it. */
+export type AccountExport = Readonly<Record<string, unknown>>;
+
+/** The signed-in user as this device shows them; name and email come from Google and never reach the server. */
+export interface AccountUser {
+  /** Google account id; the hint for revoking access. */
+  sub: string;
+  name: string;
+  email: string;
+}
+
+/** The session kept under `prepround.auth.v1` (ADR 007, section 2). */
+export interface StoredSession extends AccountUser {
+  token: string;
+  expiresAt: string;
 }
 
 /** Active catalog (spec 5.1). All of it comes from content: the app knows no field, level or topic by name. */
