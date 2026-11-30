@@ -97,6 +97,19 @@ describe('score', () => {
     expect(score({ questions: [] }, {})).toEqual({ correct: 0, total: 0, percent: 0 });
   });
 
+  // The same cases as ResultGradingTests of the backend (PRP-052): the server re-grades uploaded results.
+  it('1 of 2 gives exactly 50', () => {
+    const test: Test = { questions: qs(2) };
+
+    expect(score(test, { q0: [1], q1: [0] })).toEqual({ correct: 1, total: 2, percent: 50 });
+  });
+
+  it('rounds half up: 5 of 8 gives 63 (62.5), not 62 as rounding to even would', () => {
+    const test: Test = { questions: qs(8) };
+
+    expect(score(test, { q0: [1], q1: [1], q2: [1], q3: [1], q4: [1] }).percent).toBe(63);
+  });
+
   it('rounds half up: 1 of 8 gives 13 (12.5)', () => {
     const test: Test = { questions: qs(8) };
 
