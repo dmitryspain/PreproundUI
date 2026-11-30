@@ -140,8 +140,42 @@
               </button>
             </div>
           </div>
+        } @else if (transfer.offered()) {
+          <!-- Only with consent: on a shared computer someone else's history must not reach the account (ADR 007, section 5). -->
+          <div class="confirm transfer card" role="alertdialog" aria-labelledby="transfer-question">
+            <p id="transfer-question">
+              @if (transfer.device().tests > 0) {
+                {{ transfer.device().tests | tp: 'settings.transfer.question' }}
+              } @else {
+                {{ 'settings.transfer.questionSeen' | t }}
+              }
+            </p>
+            <div class="pair">
+              <button type="button" class="btn btn-primary" (click)="transfer.transfer()">
+                {{ 'settings.transfer.confirm' | t }}
+              </button>
+              <button #transferLaterButton type="button" class="btn" (click)="transferLater()">
+                {{ 'settings.transfer.later' | t }}
+              </button>
+            </div>
+          </div>
         } @else {
           <div class="account-actions">
+            @if (canTransfer()) {
+              <button
+                #transferButton
+                type="button"
+                class="btn"
+                [disabled]="busy()"
+                (click)="transfer.transfer()"
+              >
+                @if (transfer.device().tests > 0) {
+                  {{ 'settings.transfer.buttonCount' | t: { n: transfer.device().tests } }}
+                } @else {
+                  {{ 'settings.transfer.button' | t }}
+                }
+              </button>
+            }
             <button #signOutButton type="button" class="btn" [disabled]="busy()" (click)="signOut()">
               {{ 'settings.account.signOut' | t }}
             </button>
@@ -169,6 +203,21 @@
         </div>
         @if (googleUnavailable()) {
           <p class="callout error" role="alert">{{ 'settings.account.googleUnavailable' | t }}</p>
+        }
+      }
+
+      @if (auth.user() !== null) {
+        @if (transfer.progress(); as progress) {
+          <p class="transfer-progress" role="status">
+            @if (progress.total > 0) {
+              {{ 'settings.transfer.progress' | t: { done: progress.done, total: progress.total } }}
+            } @else {
+              {{ 'settings.transfer.running' | t }}
+            }
+          </p>
+        }
+        @if (transfer.failure(); as key) {
+          <p class="callout error" role="alert">{{ key | t }}</p>
         }
       }
 

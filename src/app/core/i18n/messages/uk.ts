@@ -161,12 +161,29 @@ export const uk = {
   'settings.account.export': 'Завантажити мої дані',
   'settings.account.delete': 'Видалити акаунт',
   'settings.account.deleteQuestion':
-    'Видалити акаунт і все, що в ньому збережено? Дані зникнуть одразу й назавжди, лише в резервних копіях бази даних у Neon вони ще деякий час лишаються, доки не мине вікно відновлення.',
+    'Видалити акаунт і все, що в ньому збережено? Дані одразу зникнуть з робочої бази даних; у резервних копіях у Neon вони ще деякий час лишаються, доки не мине вікно відновлення.',
   'settings.account.deleteConfirm': 'Видалити',
   'settings.account.deleteCancel': 'Скасувати',
   'settings.account.privacy': 'Що ми зберігаємо',
   'settings.account.googleUnavailable':
     'Не вдалося завантажити вхід через Google. Перевірте мережу чи блокувальник реклами й оновіть сторінку.',
+  'settings.transfer.question': {
+    one: 'На цьому пристрої {n} тест. Перенести його в акаунт?',
+    few: 'На цьому пристрої {n} тести. Перенести їх в акаунт?',
+    many: 'На цьому пристрої {n} тестів. Перенести їх в акаунт?',
+    other: 'На цьому пристрої {n} тесту. Перенести їх в акаунт?',
+  },
+  'settings.transfer.questionSeen':
+    'На цьому пристрої є список уже бачених питань. Перенести його в акаунт?',
+  'settings.transfer.confirm': 'Перенести',
+  'settings.transfer.later': 'Не зараз',
+  'settings.transfer.button': 'Перенести з цього пристрою',
+  'settings.transfer.buttonCount': 'Перенести з цього пристрою ({n})',
+  'settings.transfer.running': 'Переносимо…',
+  'settings.transfer.progress': 'Перенесено {done} з {total}',
+  'settings.transfer.failed':
+    'Не вдалося перенести: сервер недоступний або зайнятий. Дані лишились на цьому пристрої, спробуйте ще раз.',
+  'settings.transfer.partial': 'Деякі тести не вдалося перенести. Дані лишились на цьому пристрої.',
 
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Ваші дані',

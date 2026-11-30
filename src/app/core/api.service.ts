@@ -127,6 +127,11 @@ interface SaveResultsDto {
   }[];
 }
 
+/** Body of `POST /api/me/seen` (spec 5.6). */
+interface SaveSeenDto {
+  questionIds: string[];
+}
+
 /** The only place that talks to the API over HTTP. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -258,30 +263,31 @@ export class ApiService {
    * The score stays here: the server grades the answers by itself.
    */
   saveResult(entry: HistoryEntry): Observable<SaveOutcome> {
-    const body: SaveResultsDto = {
-      results: [
-        {
-          id: entry.id,
-          finishedAt: entry.finishedAt,
-          setup: {
-            fieldId: entry.setup.fieldId,
-            levelIds: [...entry.setup.levelIds],
-            topics: entry.setup.topics.map((topic) => ({
-              topicId: topic.topicId,
-              count: topic.count,
-            })),
-            timerEnabled: entry.setup.timerEnabled,
-          },
-          elapsedMs: entry.elapsedMs,
-          answers: entry.answers.map((answer) => ({
-            questionId: answer.questionId,
-            selectedKeys: [...answer.selectedKeys],
-          })),
-        },
-      ],
-    };
+    return this.saveResults([entry]);
+  }
+
+  /**
+   * Saves up to 50 finished tests to the account in one request (spec 5.6); `saved` covers the ones the account
+   * kept already. Never errors, like {@link saveResult}; `rejected` means the whole batch was refused.
+   */
+  saveResults(entries: readonly HistoryEntry[]): Observable<SaveOutcome> {
+    const body: SaveResultsDto = { results: entries.map(toSaveResult) };
     return this.http
       .post<unknown>(`${this.baseUrl}/me/results`, body, { headers: this.bearer() })
+      .pipe(
+        map((): SaveOutcome => 'saved'),
+        catchError((error: unknown) => of(saveOutcomeOf(error))),
+      );
+  }
+
+  /**
+   * Adds the "already seen" of the device to the account (spec 5.6); ids it has already are skipped.
+   * Never errors, like {@link saveResult}.
+   */
+  saveSeen(questionIds: readonly string[]): Observable<SaveOutcome> {
+    const body: SaveSeenDto = { questionIds: [...questionIds] };
+    return this.http
+      .post<unknown>(`${this.baseUrl}/me/seen`, body, { headers: this.bearer() })
       .pipe(
         map((): SaveOutcome => 'saved'),
         catchError((error: unknown) => of(saveOutcomeOf(error))),
@@ -361,6 +367,31 @@ function saveOutcomeOf(error: unknown): SaveOutcome {
     return 'rejected';
   }
   return 'retry';
+}
+
+/**
+ * An entry as `POST /api/me/results` takes it, without the score. An entry of the device passed only the checks
+ * of the history pages, so a field of another shape goes as an empty one: the server then refuses the batch
+ * instead of the request failing here.
+ */
+function toSaveResult(entry: HistoryEntry): SaveResultsDto['results'][number] {
+  const list = <T>(value: readonly T[] | undefined): T[] =>
+    Array.isArray(value) ? [...value] : [];
+  return {
+    id: entry.id,
+    finishedAt: entry.finishedAt,
+    setup: {
+      fieldId: entry.setup.fieldId,
+      levelIds: list(entry.setup.levelIds),
+      topics: entry.setup.topics.map((topic) => ({ topicId: topic.topicId, count: topic.count })),
+      timerEnabled: entry.setup.timerEnabled,
+    },
+    elapsedMs: entry.elapsedMs,
+    answers: entry.answers.map((answer) => ({
+      questionId: (answer as Partial<typeof answer> | null)?.questionId ?? '',
+      selectedKeys: list((answer as Partial<typeof answer> | null)?.selectedKeys),
+    })),
+  };
 }
 
 /**

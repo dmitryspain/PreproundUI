@@ -186,3 +186,9 @@
   border-color: color-mix(in oklab, var(--warn) 50%, transparent);
   background-image: linear-gradient(var(--warn-soft), var(--warn-soft));
 }
+
+// A question, not a warning: nothing is lost whichever answer is picked.
+.confirm.transfer {
+  border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+  background-image: linear-gradient(var(--accent-softer), var(--accent-softer));
+}

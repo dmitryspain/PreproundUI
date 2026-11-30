@@ -33,6 +33,20 @@ export class HistoryStore {
     this.storage.remove(HISTORY_KEY);
   }
 
+  /**
+   * Drops these entries (taken by the account) and keeps the rest; with none left the key goes too.
+   * Damaged entries go with them: nothing reads them. `false` when storage did not take the change.
+   */
+  remove(ids: readonly number[]): boolean {
+    const gone = new Set(ids);
+    const rest = this.read().filter((entry) => !gone.has(entry.id));
+    if (rest.length === 0) {
+      this.storage.remove(HISTORY_KEY);
+      return true;
+    }
+    return this.storage.set(HISTORY_KEY, rest);
+  }
+
   /** Broken JSON reads as `null` already; anything but a list of entries counts as an empty history too. */
   private read(): HistoryEntry[] {
     const raw = this.storage.get<unknown>(HISTORY_KEY);

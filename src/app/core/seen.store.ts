@@ -39,8 +39,26 @@ export class SeenStore {
     );
   }
 
+  /** Every id kept, of all topics, each once. */
+  all(): string[] {
+    return [...new Set(Object.values(this.read()).flat())];
+  }
+
   clear(): void {
     this.storage.remove(SEEN_KEY);
+  }
+
+  /** Drops these ids from every topic; with none left the key goes too. */
+  remove(ids: readonly string[]): boolean {
+    const gone = new Set(ids);
+    const rest = Object.entries(this.read())
+      .map(([topicId, kept]): [string, string[]] => [topicId, kept.filter((id) => !gone.has(id))])
+      .filter(([, kept]) => kept.length > 0);
+    if (rest.length === 0) {
+      this.storage.remove(SEEN_KEY);
+      return true;
+    }
+    return this.storage.set(SEEN_KEY, Object.fromEntries(rest));
   }
 
   /** Anything but an object of string lists counts as nothing seen: a broken record must not break a test. */

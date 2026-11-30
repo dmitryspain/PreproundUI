@@ -47,6 +47,10 @@ export class AccountHistoryService {
 
   /** A pass over the outbox is running: another trigger then has nothing to add. */
   private sending = false;
+  /** The running pass, so "clear the history" can wait for the request in flight. */
+  private pass: Promise<void> = Promise.resolve();
+  /** "Clear the history" is running: no entry may reach the server after its `DELETE`. */
+  private clearing = false;
   /** The last entry asked for, so the page after the route guard reuses its request instead of sending another. */
   private lastEntry: { id: number; load: Observable<AccountEntryLoad> } | null = null;
 
@@ -91,15 +95,21 @@ export class AccountHistoryService {
   /**
    * Sends the outbox oldest first, one entry per request. A saved (or already kept) entry leaves it; a rejected one
    * goes to the device; a `401` signs out, which moves the rest there too; anything else ends the pass, and the
-   * entries wait for the next trigger. Triggers that meet make one pass.
+   * entries wait for the next trigger. Triggers that meet make one pass; none starts while the history is cleared.
    */
-  async flush(): Promise<void> {
-    if (this.sending) {
-      return;
+  flush(): Promise<void> {
+    if (this.sending || this.clearing) {
+      return Promise.resolve();
     }
+    this.pass = this.send();
+    return this.pass;
+  }
+
+  /** One pass of {@link flush}. */
+  private async send(): Promise<void> {
     this.sending = true;
     try {
-      while (this.store.session() !== null) {
+      while (this.store.session() !== null && !this.clearing) {
         const item = this.outbox.list()[0];
         if (!item) {
           return;
@@ -185,11 +195,16 @@ export class AccountHistoryService {
 
   /**
    * "Clear the history" of the account: its results and "already seen" on the server, then the outbox.
-   * The history of the device stays. After a `401` the device is signed out and nothing is cleared.
-   * Rejects with {@link ApiError} otherwise.
+   * The history of the device stays. A request of the outbox in flight is waited for first, or its entry would
+   * land after the `DELETE`; no new one starts meanwhile. After a `401` the device is signed out and nothing
+   * is cleared. Rejects with {@link ApiError} otherwise.
    */
   async clear(): Promise<void> {
+    this.clearing = true;
     try {
+      if (this.sending) {
+        await this.pass;
+      }
       await firstValueFrom(this.api.clearAccountHistory());
     } catch (error) {
       if (error instanceof ApiError && error.unauthorized) {
@@ -197,6 +212,8 @@ export class AccountHistoryService {
         return;
       }
       throw error;
+    } finally {
+      this.clearing = false;
     }
     this.outbox.clear();
     this.lastEntry = null;

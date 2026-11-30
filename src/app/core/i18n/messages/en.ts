@@ -155,12 +155,27 @@ export const en: Record<MessageKey, Message> = {
   'settings.account.export': 'Download my data',
   'settings.account.delete': 'Delete account',
   'settings.account.deleteQuestion':
-    'Delete the account and everything saved in it? It is gone at once and for good; only the database backups at Neon keep it for a while, until their restore window passes.',
+    'Delete the account and everything saved in it? It is gone from the working database at once; the database backups at Neon keep it for a while, until their restore window passes.',
   'settings.account.deleteConfirm': 'Delete',
   'settings.account.deleteCancel': 'Cancel',
   'settings.account.privacy': 'What we keep',
   'settings.account.googleUnavailable':
     'Could not load Google sign-in. Check your network or ad blocker and reload the page.',
+  'settings.transfer.question': {
+    one: 'This device has {n} test. Move it to the account?',
+    other: 'This device has {n} tests. Move them to the account?',
+  },
+  'settings.transfer.questionSeen':
+    'This device has a list of questions already seen. Move it to the account?',
+  'settings.transfer.confirm': 'Move',
+  'settings.transfer.later': 'Not now',
+  'settings.transfer.button': 'Move from this device',
+  'settings.transfer.buttonCount': 'Move from this device ({n})',
+  'settings.transfer.running': 'Moving…',
+  'settings.transfer.progress': 'Moved {done} of {total}',
+  'settings.transfer.failed':
+    'Could not move them: the server is unavailable or busy. The data stays on this device; try again.',
+  'settings.transfer.partial': 'Some tests could not be moved. The data stays on this device.',
 
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Your data',

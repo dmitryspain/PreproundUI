@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthStore } from './auth.store';
 import { CLOCK } from './clock';
@@ -25,6 +25,7 @@ export class AuthService {
   private readonly clock = inject(CLOCK);
   private readonly outbox = inject(OutboxStore);
   private readonly ended = signal(false);
+  private readonly signIns = new Subject<string>();
 
   /** `null` when signed out; follows sign-in and sign-out in other tabs too. */
   readonly user = computed((): AccountUser | null => {
@@ -36,6 +37,12 @@ export class AuthService {
   readonly sessionEnded = computed(() => this.ended() && this.user() === null);
 
   /**
+   * The `sub` of each sign-in made on this page, once its session is saved. Not the start of the app with a session
+   * kept from before: what follows a sign-in (the offer to take the device's history) must not repeat on every visit.
+   */
+  readonly signedIn: Observable<string> = this.signIns.asObservable();
+
+  /**
    * Exchanges the credential of the Google button for a session. Name, email and `sub` are read from
    * the credential here and stay on the device. Rejects with {@link ApiError}.
    */
@@ -44,6 +51,7 @@ export class AuthService {
     const signIn = await firstValueFrom(this.api.signInWithGoogle(credential));
     this.store.save({ token: signIn.token, expiresAt: signIn.expiresAt, ...user });
     this.ended.set(false);
+    this.signIns.next(user.sub);
   }
 
   /** Asks the server whether the session still holds; only a `401` signs out, a failure to ask does not. */
@@ -77,6 +85,7 @@ export class AuthService {
       return;
     }
     this.leave();
+    this.store.forgetTransferAsked(sub);
     if (sub !== '') {
       // Not awaited: Google may never call back, and the page must not wait for it.
       this.google.revoke(sub).catch(() => undefined);

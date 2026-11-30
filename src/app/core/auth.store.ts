@@ -8,7 +8,9 @@ export const AUTH_KEY = 'prepround.auth.v1';
 
 /**
  * The session on this device: the single place the token is read from. `ApiService` reads it for the Bearer
- * and `AuthService` writes it, so neither of them depends on the other for the token.
+ * and `AuthService` writes it, so neither of them depends on the other for the token. The same record keeps
+ * the accounts already asked to take the history of the device (ADR 007, section 5): that answer outlives
+ * the session, so signing in again does not ask again.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -37,13 +39,61 @@ export class AuthStore {
 
   /** The session holds even when storage does not take it: then it lasts until a reload. */
   save(session: StoredSession): void {
-    this.storage.set(AUTH_KEY, session);
+    this.write(session, this.asked());
     this.current.set(session);
   }
 
+  /** Ends the session here; the accounts already asked about the transfer stay asked. */
   clear(): void {
-    this.storage.remove(AUTH_KEY);
+    this.write(null, this.asked());
     this.current.set(null);
+  }
+
+  /** The account `sub` has answered "not now" to taking the history of this device. */
+  transferAsked(sub: string): boolean {
+    return this.asked().includes(sub);
+  }
+
+  markTransferAsked(sub: string): void {
+    const asked = this.asked();
+    if (!asked.includes(sub)) {
+      this.write(this.current(), [...asked, sub]);
+    }
+  }
+
+  /** A deleted account leaves nothing of it on the device, its `sub` included. */
+  forgetTransferAsked(sub: string): void {
+    const asked = this.asked();
+    if (asked.includes(sub)) {
+      this.write(
+        this.current(),
+        asked.filter((kept) => kept !== sub),
+      );
+    }
+  }
+
+  /** Without a session and without asked accounts there is no record at all. */
+  private write(session: StoredSession | null, asked: string[]): void {
+    if (session === null && asked.length === 0) {
+      this.storage.remove(AUTH_KEY);
+      return;
+    }
+    this.storage.set(AUTH_KEY, {
+      ...session,
+      ...(asked.length > 0 ? { transferAsked: asked } : {}),
+    });
+  }
+
+  /** Read every time: another tab may have answered meanwhile. */
+  private asked(): string[] {
+    const raw = this.storage.get<unknown>(AUTH_KEY);
+    const asked =
+      typeof raw === 'object' && raw !== null
+        ? (raw as Record<string, unknown>)['transferAsked']
+        : undefined;
+    return Array.isArray(asked)
+      ? asked.filter((sub): sub is string => typeof sub === 'string')
+      : [];
   }
 
   /** A broken or foreign record counts as signed out: it must not send a junk Bearer. */

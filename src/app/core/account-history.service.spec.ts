@@ -370,6 +370,43 @@ describe('AccountHistoryService and the outbox (PRP-054)', () => {
     expect(storage.values.get(HISTORY_KEY)).toEqual(device);
   });
 
+  it('clear() while a POST is in flight: DELETE only after its answer, the next entry is not sent, then an empty outbox (PRP-054 (б), PRP-057)', async () => {
+    storage.values.set(AUTH_KEY, session);
+    storage.values.set(OUTBOX_KEY, [item(T0 - 2000, ['x1']), item(T0 - 1000, ['x2'])]);
+    const service = setUp();
+    const inFlight = posts();
+    expect(inFlight).toHaveLength(1);
+
+    const cleared = service.clear();
+    await settle();
+    http.expectNone({ method: 'DELETE', url: `${baseUrl}/me/results` });
+    // A trigger meanwhile starts no pass of its own.
+    show();
+    expect(posts()).toHaveLength(0);
+
+    inFlight[0].flush(ok);
+    await settle();
+    expect(posts()).toHaveLength(0);
+    http
+      .expectOne({ method: 'DELETE', url: `${baseUrl}/me/results` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await cleared;
+
+    expect(storage.values.has(OUTBOX_KEY)).toBe(false);
+    show();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it('clear() without a pass running sends DELETE at once', async () => {
+    storage.values.set(AUTH_KEY, session);
+    const service = setUp();
+    const cleared = service.clear();
+    http
+      .expectOne({ method: 'DELETE', url: `${baseUrl}/me/results` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await cleared;
+  });
+
   it('loadList: API + outbox newest first, an entry in both shows once; 200 saved + 1 waiting', async () => {
     storage.values.set(AUTH_KEY, session);
     storage.values.set(OUTBOX_KEY, [item(T0 + 1, ['x1']), item(T0 - 100, ['x2'])]);

@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { errorText } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { GOOGLE_CLIENT_ID } from '../core/config';
+import { DeviceTransferService } from '../core/device-transfer.service';
 import { GOOGLE_SIGN_IN } from '../core/google-sign-in';
 import { I18n } from '../core/i18n/i18n.service';
 import { languageNameKey } from '../core/i18n/languages';
@@ -53,6 +54,8 @@ export class Settings {
   protected readonly prefs = inject(PrefsService);
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
+  /** Moving the history of the device into the account (spec 3.5), offered after signing in here. */
+  protected readonly transfer = inject(DeviceTransferService);
   private readonly google = inject(GOOGLE_SIGN_IN);
   private readonly outbox = inject(OutboxStore);
   private readonly injector = inject(Injector);
@@ -69,6 +72,11 @@ export class Settings {
   protected readonly deleting = signal(false);
   /** Results not saved to the account yet, while the "sign out?" panel is open; 0 when it is closed. */
   protected readonly unsaved = signal(0);
+  /** The device has a history or "already seen" to move, and no transfer is running. */
+  protected readonly canTransfer = computed(() => {
+    const { tests, seen } = this.transfer.device();
+    return this.transfer.progress() === null && (tests > 0 || seen);
+  });
 
   /** Exists only while signed out in a build with sign-in, so Google is asked for the button only then. */
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
@@ -77,6 +85,8 @@ export class Settings {
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
   private readonly signOutCancelButton = viewChild<ElementRef<HTMLElement>>('signOutCancelButton');
   private readonly signOutButton = viewChild<ElementRef<HTMLElement>>('signOutButton');
+  private readonly transferLaterButton = viewChild<ElementRef<HTMLElement>>('transferLaterButton');
+  private readonly transferButton = viewChild<ElementRef<HTMLElement>>('transferButton');
 
   /** Every language of the build, each named in its own language; empty with a single one (no switch then). */
   protected readonly languages =
@@ -122,6 +132,27 @@ export class Settings {
     if (untracked(this.auth.user) !== null) {
       void this.auth.check();
     }
+    // The device may have got or lost data since the last visit; the count of the button reads it.
+    this.transfer.refresh();
+    // The question opens after signing in: its safe answer takes the focus (WAI-ARIA alertdialog).
+    effect(() => {
+      if (this.transfer.offered()) {
+        afterNextRender(() => this.transferLaterButton()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+      }
+    });
+  }
+
+  /** "Not now" and Escape: the data stays here, and the focus goes to the button that moves it later. */
+  protected transferLater(): void {
+    if (!this.transfer.offered()) {
+      return;
+    }
+    this.transfer.later();
+    afterNextRender(() => this.transferButton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   /**
@@ -158,6 +189,7 @@ export class Settings {
   protected cancelPanels(): void {
     this.cancelDelete();
     this.cancelSignOut();
+    this.transferLater();
   }
 
   protected exportData(): Promise<void> {
