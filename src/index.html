@@ -16,5 +16,7 @@
 </head>
 <body>
   <app-root></app-root>
+  <!-- Cloudflare Web Analytics (ADR 007, section 9): cookieless page views; the token is public by design. -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f3de05e4b5e6447d81ba85ce8c94d453"}'></script>
 </body>
 </html>
