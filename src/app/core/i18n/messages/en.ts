@@ -175,7 +175,9 @@ export const en: Record<MessageKey, Message> = {
   'settings.transfer.progress': 'Moved {done} of {total}',
   'settings.transfer.failed':
     'Could not move them: the server is unavailable or busy. The data stays on this device; try again.',
-  'settings.transfer.partial': 'Some tests could not be moved. The data stays on this device.',
+  'settings.transfer.partial': 'Some tests could not be moved. They stay on this device.',
+  'settings.transfer.seenRefused':
+    'The list of questions already seen could not be moved. It stays on this device.',
 
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Your data',
@@ -193,7 +195,7 @@ export const en: Record<MessageKey, Message> = {
   'privacy.account.title': 'Account (Google sign-in)',
   'privacy.account.stored.title': 'What we keep',
   'privacy.account.stored.text':
-    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email and name from Google only to show them: they stay on this device together with the session key and never reach the server. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used.',
+    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email and name from Google only to show them: they stay on this device together with the session key and never reach the server. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used. If you answered “Not now” to moving this device’s history to the account, after you sign out the device keeps only a de-identified mark of that (a hash of the account identifier).',
   'privacy.account.purpose.title': 'Why',
   'privacy.account.purpose.text':
     'So that your history and the questions already seen are the same on all your devices. You turn this sync on yourself by signing in; the legal basis is providing the service you asked for (GDPR Art. 6(1)(b)).',

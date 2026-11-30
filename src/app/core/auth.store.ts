@@ -50,24 +50,27 @@ export class AuthStore {
   }
 
   /** The account `sub` has answered "not now" to taking the history of this device. */
-  transferAsked(sub: string): boolean {
-    return this.asked().includes(sub);
+  async transferAsked(sub: string): Promise<boolean> {
+    const key = await askedKey(sub);
+    return key !== null && this.asked().includes(key);
   }
 
-  markTransferAsked(sub: string): void {
+  async markTransferAsked(sub: string): Promise<void> {
+    const key = await askedKey(sub);
     const asked = this.asked();
-    if (!asked.includes(sub)) {
-      this.write(this.current(), [...asked, sub]);
+    if (key !== null && !asked.includes(key)) {
+      this.write(this.current(), [...asked, key]);
     }
   }
 
-  /** A deleted account leaves nothing of it on the device, its `sub` included. */
-  forgetTransferAsked(sub: string): void {
+  /** A deleted account leaves nothing of it on the device, its mark included. */
+  async forgetTransferAsked(sub: string): Promise<void> {
+    const key = await askedKey(sub);
     const asked = this.asked();
-    if (asked.includes(sub)) {
+    if (key !== null && asked.includes(key)) {
       this.write(
         this.current(),
-        asked.filter((kept) => kept !== sub),
+        asked.filter((kept) => kept !== key),
       );
     }
   }
@@ -84,7 +87,10 @@ export class AuthStore {
     });
   }
 
-  /** Read every time: another tab may have answered meanwhile. */
+  /**
+   * Read every time: another tab may have answered meanwhile. Anything but a key of {@link askedKey}
+   * (a raw `sub` of an earlier build included) is dropped, so it goes with the next write.
+   */
   private asked(): string[] {
     const raw = this.storage.get<unknown>(AUTH_KEY);
     const asked =
@@ -92,7 +98,7 @@ export class AuthStore {
         ? (raw as Record<string, unknown>)['transferAsked']
         : undefined;
     return Array.isArray(asked)
-      ? asked.filter((sub): sub is string => typeof sub === 'string')
+      ? asked.filter((key): key is string => typeof key === 'string' && ASKED_KEY.test(key))
       : [];
   }
 
@@ -114,5 +120,27 @@ export class AuthStore {
       name: text(record.name) ? record.name : '',
       email: text(record.email) ? record.email : '',
     };
+  }
+}
+
+/** The shape of a key of {@link askedKey}. */
+const ASKED_KEY = /^[0-9a-f]{16}$/;
+
+/**
+ * What marks an account as asked: the first 16 hex digits of SHA-256 over `prepround:` + `sub`. The mark outlives
+ * the session, so the Google id itself must not stay on a shared device after signing out; the hash only tells
+ * the same account again. `null` where Web Crypto is missing (a page not served over HTTPS): nothing is marked then.
+ */
+async function askedKey(sub: string): Promise<string | null> {
+  try {
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`prepround:${sub}`),
+    );
+    return [...new Uint8Array(digest).slice(0, 8)]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return null;
   }
 }

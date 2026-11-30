@@ -39,10 +39,19 @@ class MemoryStorage implements AppStorage {
 /** The account on the server: keeps results by id, as spec 5.6 does, and counts what each request did. */
 class FakeAccount {
   readonly ids = new Set<number>();
+  /** Ids the server refuses: a batch with any of them gets `400` and nothing of it is kept (spec 5.6). */
+  readonly broken = new Set<number>();
   saved = 0;
   skipped = 0;
+  requests = 0;
 
   answer(request: TestRequest): void {
+    this.requests++;
+    const ids = (request.request.body as { results: { id: number }[] }).results.map((r) => r.id);
+    if (ids.some((id) => this.broken.has(id))) {
+      request.flush({ code: 'Results.InvalidSetup', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+      return;
+    }
     let saved = 0;
     let skipped = 0;
     for (const { id } of (request.request.body as { results: { id: number }[] }).results) {
@@ -92,6 +101,20 @@ function entry(id: number): HistoryEntry {
 /** `n` entries one minute apart, stored newest first, the way nothing on the device promises an order. */
 const entries = (n: number) => Array.from({ length: n }, (_, i) => entry(T0 + i * 60_000)).reverse();
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+/** The mark of «Не зараз» for `sub`, computed here on its own: SHA-256 of `prepround:` + `sub`, first 16 hex. */
+async function askedKey(sub: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`prepround:${sub}`));
+  return [...new Uint8Array(digest).slice(0, 8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Lets the hashing of a mark (Web Crypto) finish. */
+async function until(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 50 && !done(); i++) {
+    await settle();
+  }
+  expect(done()).toBe(true);
+}
 
 describe('DeviceTransferService (PRP-057)', () => {
   let storage: MemoryStorage;
@@ -278,8 +301,48 @@ describe('DeviceTransferService (PRP-057)', () => {
     resultPosts()[0].flush({ saved: 10, skipped: 0 });
     await running;
 
-    expect(transfer.failure()).toBeNull();
+    // The results are in the account; the refused "already seen" stay on the device, and the page says so.
+    expect(transfer.failure()).toBe('settings.transfer.seenRefused');
     expect(storage.values.has(HISTORY_KEY)).toBe(false);
+    expect((storage.values.get(SEEN_KEY) as { a: string[] }).a).toHaveLength(10_001);
+    expect(transfer.device()).toEqual({ tests: 0, seen: true });
+  });
+
+  for (const [name, status, code] of [
+    ['400 Seen.InvalidId', 400, 'Seen.InvalidId'],
+    ['413', 413, null],
+  ] as const) {
+    it(`${name} on seen with no tests on the device: seen.v1 stays, «Список уже бачених…»`, async () => {
+      storage.values.set(SEEN_KEY, { a: ['q1'] });
+      setUp();
+      await signIn('s1');
+
+      const running = transfer.transfer();
+      seenPosts()[0].flush(code === null ? null : { code, message: 'x' }, { status, statusText: 'x' });
+      await running;
+
+      http.expectNone(`${baseUrl}/me/results`);
+      expect(transfer.failure()).toBe('settings.transfer.seenRefused');
+      expect(storage.values.get(SEEN_KEY)).toEqual({ a: ['q1'] });
+      expect(transfer.device()).toEqual({ tests: 0, seen: true });
+    });
+  }
+
+  it('refused «already seen» and a refused test: «Деякі тести…» wins, both keys keep what was not taken', async () => {
+    storage.values.set(HISTORY_KEY, [entry(T0)]);
+    storage.values.set(SEEN_KEY, { a: ['q1'] });
+    setUp();
+    await signIn('s1');
+
+    const running = transfer.transfer();
+    seenPosts()[0].flush({ code: 'Seen.TooMany', message: 'x' }, { status: 400, statusText: 'x' });
+    await settle();
+    resultPosts()[0].flush({ code: 'Results.InvalidSetup', message: 'x' }, { status: 400, statusText: 'x' });
+    await running;
+
+    expect(transfer.failure()).toBe('settings.transfer.partial');
+    expect(storage.values.get(HISTORY_KEY)).toEqual([entry(T0)]);
+    expect(storage.values.get(SEEN_KEY)).toEqual({ a: ['q1'] });
   });
 
   for (const [name, fail] of [
@@ -305,21 +368,69 @@ describe('DeviceTransferService (PRP-057)', () => {
     });
   }
 
-  it('400 on a batch: the others are still sent, «Деякі тести…», and the device keeps everything', async () => {
+  it('one broken entry among 120: its batch is split down to it; the other 119 reach the account and leave the device', async () => {
     const device = entries(120);
+    const bad = T0 + 70 * 60_000;
+    storage.values.set(HISTORY_KEY, device);
+    setUp();
+    await signIn('s1');
+    const account = new FakeAccount();
+    account.broken.add(bad);
+
+    const running = transfer.transfer();
+    const progress: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      const pending = resultPosts();
+      if (pending.length === 0) {
+        break;
+      }
+      // One request at a time, even while splitting.
+      expect(pending).toHaveLength(1);
+      account.answer(pending[0]);
+      await settle();
+      progress.push(transfer.progress()?.done ?? -1);
+    }
+    await running;
+
+    expect(account.ids.size).toBe(119);
+    expect(account.ids.has(bad)).toBe(false);
+    // 3 batches + halving 50 down to one entry: 2 requests per level, ceil(log2 50) = 6 levels.
+    expect(account.requests).toBeLessThanOrEqual(3 + 12);
+    expect(transfer.failure()).toBe('settings.transfer.partial');
+    expect(storage.values.get(HISTORY_KEY)).toEqual([entry(bad)]);
+    expect(transfer.device().tests).toBe(1);
+    // Progress counts only what the account took, never goes back, and never passes 119.
+    expect(progress.slice(0, -1)).toEqual([...progress.slice(0, -1)].sort((a, b) => a - b));
+    expect(Math.max(...progress)).toBeLessThanOrEqual(119);
+
+    // Again: only the broken one is left to send, and it stays.
+    const again = transfer.transfer();
+    const [last] = resultPosts();
+    expect(idsOf(last)).toEqual([bad]);
+    account.answer(last);
+    await again;
+    expect(storage.values.get(HISTORY_KEY)).toEqual([entry(bad)]);
+    expect(account.ids.size).toBe(119);
+  });
+
+  it('a 500 while splitting stops the transfer and nothing leaves the device', async () => {
+    const device = entries(10);
     storage.values.set(HISTORY_KEY, device);
     setUp();
     await signIn('s1');
 
     const running = transfer.transfer();
-    resultPosts()[0].flush({ saved: 50, skipped: 0 });
+    resultPosts()[0].flush({ code: 'Results.InvalidSetup', message: 'x' }, { status: 400, statusText: 'x' });
     await settle();
-    resultPosts()[0].flush({ code: 'Results.InvalidSetup', message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    const [firstHalf] = resultPosts();
+    expect(idsOf(firstHalf)).toHaveLength(5);
+    firstHalf.flush({ saved: 5, skipped: 0 });
     await settle();
-    resultPosts()[0].flush({ saved: 20, skipped: 0 });
+    resultPosts()[0].flush(null, { status: 500, statusText: 'x' });
     await running;
 
-    expect(transfer.failure()).toBe('settings.transfer.partial');
+    http.expectNone(`${baseUrl}/me/results`);
+    expect(transfer.failure()).toBe('settings.transfer.failed');
     expect(storage.values.get(HISTORY_KEY)).toEqual(device);
   });
 
@@ -390,7 +501,7 @@ describe('DeviceTransferService (PRP-057)', () => {
     storage.values.set(HISTORY_KEY, device);
     setUp();
     await signIn('a');
-    TestBed.inject(AuthStore).markTransferAsked('b');
+    await TestBed.inject(AuthStore).markTransferAsked('b');
 
     const running = transfer.transfer();
     const inFlight = resultPosts();
@@ -445,10 +556,14 @@ describe('DeviceTransferService (PRP-057)', () => {
     transfer.later();
     expect(transfer.offered()).toBe(false);
     http.expectNone(`${baseUrl}/me/results`);
+    const k1 = await askedKey('s1');
+    await until(() => JSON.stringify(storage.values.get(AUTH_KEY)).includes(k1));
 
     await signOut();
     expect(TestBed.inject(AuthStore).session()).toBeNull();
-    expect(storage.values.get(AUTH_KEY)).toEqual({ transferAsked: ['s1'] });
+    // Only the hash outlives the session: no raw sub, name or email on the device.
+    expect(storage.values.get(AUTH_KEY)).toEqual({ transferAsked: [k1] });
+    expect(JSON.stringify(storage.values.get(AUTH_KEY))).not.toContain('s1');
 
     await signIn('s1');
     expect(transfer.offered()).toBe(false);
@@ -459,23 +574,39 @@ describe('DeviceTransferService (PRP-057)', () => {
     expect(transfer.offered()).toBe(true);
     // The session of s2 is saved next to the list, and the token reads as before.
     expect(TestBed.inject(AuthStore).token()).toBe('tok-s2');
-    expect((storage.values.get(AUTH_KEY) as { transferAsked: string[] }).transferAsked).toEqual(['s1']);
+    expect((storage.values.get(AUTH_KEY) as { transferAsked: string[] }).transferAsked).toEqual([k1]);
+  });
+
+  it('a raw sub kept by the earlier build counts for nothing: the account is asked again', async () => {
+    storage.values.set(AUTH_KEY, { transferAsked: ['s1', 42, null] });
+    storage.values.set(HISTORY_KEY, entries(1));
+    setUp();
+    await signIn('s1');
+    expect(transfer.offered()).toBe(true);
+    transfer.later();
+    const k1 = await askedKey('s1');
+    await until(() => JSON.stringify(storage.values.get(AUTH_KEY)).includes(k1));
+    expect((storage.values.get(AUTH_KEY) as { transferAsked: unknown[] }).transferAsked).toEqual([k1]);
   });
 
   it('deleting the account forgets its «Не зараз»; others stay', async () => {
     storage.values.set(HISTORY_KEY, entries(1));
     setUp();
+    const [k0, k1] = [await askedKey('s0'), await askedKey('s1')];
     await signIn('s0');
     transfer.later();
+    await until(() => JSON.stringify(storage.values.get(AUTH_KEY)).includes(k0));
     await signOut();
     await signIn('s1');
     transfer.later();
+    await until(() => JSON.stringify(storage.values.get(AUTH_KEY)).includes(k1));
 
     const done = auth.deleteAccount();
     http.expectOne({ method: 'DELETE', url: `${baseUrl}/me` }).flush(null, { status: 204, statusText: '' });
     await done;
 
-    expect(storage.values.get(AUTH_KEY)).toEqual({ transferAsked: ['s0'] });
+    await until(() => !JSON.stringify(storage.values.get(AUTH_KEY)).includes(k1));
+    expect(storage.values.get(AUTH_KEY)).toEqual({ transferAsked: [k0] });
   });
 
   it('a 401 on a batch signs out; the device keeps its data', async () => {

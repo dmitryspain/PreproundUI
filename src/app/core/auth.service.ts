@@ -8,6 +8,12 @@ import { GOOGLE_SIGN_IN } from './google-sign-in';
 import { AccountUser, ApiError } from './models';
 import { OutboxStore } from './outbox.store';
 
+/** A sign-in made on this page: whose, and whether this account has answered "not now" to the transfer. */
+export interface SignedIn {
+  sub: string;
+  transferAsked: boolean;
+}
+
 /** What {@link AuthService} gets instead of an answer when the API said `401`. */
 const SESSION_ENDED = Symbol('session ended');
 
@@ -25,7 +31,7 @@ export class AuthService {
   private readonly clock = inject(CLOCK);
   private readonly outbox = inject(OutboxStore);
   private readonly ended = signal(false);
-  private readonly signIns = new Subject<string>();
+  private readonly signIns = new Subject<SignedIn>();
 
   /** `null` when signed out; follows sign-in and sign-out in other tabs too. */
   readonly user = computed((): AccountUser | null => {
@@ -37,10 +43,10 @@ export class AuthService {
   readonly sessionEnded = computed(() => this.ended() && this.user() === null);
 
   /**
-   * The `sub` of each sign-in made on this page, once its session is saved. Not the start of the app with a session
+   * Each sign-in made on this page, once its session is saved. Not the start of the app with a session
    * kept from before: what follows a sign-in (the offer to take the device's history) must not repeat on every visit.
    */
-  readonly signedIn: Observable<string> = this.signIns.asObservable();
+  readonly signedIn: Observable<SignedIn> = this.signIns.asObservable();
 
   /**
    * Exchanges the credential of the Google button for a session. Name, email and `sub` are read from
@@ -51,7 +57,10 @@ export class AuthService {
     const signIn = await firstValueFrom(this.api.signInWithGoogle(credential));
     this.store.save({ token: signIn.token, expiresAt: signIn.expiresAt, ...user });
     this.ended.set(false);
-    this.signIns.next(user.sub);
+    // Looked up before the event (the mark is a hash, which takes a promise), so the question is settled
+    // by the time signing in resolves.
+    const transferAsked = await this.store.transferAsked(user.sub);
+    this.signIns.next({ sub: user.sub, transferAsked });
   }
 
   /** Asks the server whether the session still holds; only a `401` signs out, a failure to ask does not. */
@@ -85,7 +94,7 @@ export class AuthService {
       return;
     }
     this.leave();
-    this.store.forgetTransferAsked(sub);
+    void this.store.forgetTransferAsked(sub);
     if (sub !== '') {
       // Not awaited: Google may never call back, and the page must not wait for it.
       this.google.revoke(sub).catch(() => undefined);

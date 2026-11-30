@@ -2,11 +2,11 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
-import { AuthService } from './auth.service';
+import { AuthService, SignedIn } from './auth.service';
 import { AuthStore } from './auth.store';
 import { MessageKey } from './i18n/translate';
 import { HistoryStore } from './history.store';
-import { SaveOutcome } from './models';
+import { HistoryEntry, SaveOutcome } from './models';
 import { SeenStore } from './seen.store';
 
 /** Entries per `POST /api/me/results`: the most the API takes at once (spec 5.6). */
@@ -53,7 +53,7 @@ export class DeviceTransferService {
   readonly failure = this.failureKey.asReadonly();
 
   constructor() {
-    this.auth.signedIn.pipe(takeUntilDestroyed()).subscribe((sub) => this.offer(sub));
+    this.auth.signedIn.pipe(takeUntilDestroyed()).subscribe((signIn) => this.offer(signIn));
 
     // Signed out (here, in another tab or by a `401`): the question belongs to the session that is gone.
     effect(() => {
@@ -78,17 +78,19 @@ export class DeviceTransferService {
   later(): void {
     const session = this.store.session();
     if (session !== null) {
-      this.store.markTransferAsked(session.sub);
+      void this.store.markTransferAsked(session.sub);
     }
     this.asking.set(false);
   }
 
   /**
    * "Move": the "already seen" ids in one request, then the tests oldest first, {@link TRANSFER_BATCH} per request,
-   * one request at a time. Only when every batch is saved do they leave the device.
-   * - No answer, `408`, `429` or `5xx` stops it, and the button runs it again.
-   * - A batch the server refuses (`400`) does not stop the others, but the device keeps its data.
-   * - A refused "already seen" (over the limit of the account) stops nothing: saved results add their questions.
+   * one request at a time. Only when the whole pass is through does anything leave the device, and only what
+   * the account took.
+   * - No answer, `408`, `429` or `5xx` stops it, nothing leaves, and the button runs it again.
+   * - A batch the server refuses (`400`) is split in halves down to single tests, so one broken test keeps
+   *   only itself on the device.
+   * - Refused "already seen" (over the limit of the account) stay on the device and stop nothing.
    * - A `401` signs out; signing out or into another account meanwhile stops it, and nothing is removed.
    */
   async transfer(): Promise<void> {
@@ -106,35 +108,44 @@ export class DeviceTransferService {
     const sendable = seenIds.filter((id) => id !== '' && id.length <= 100);
     this.progressOf.set({ done: 0, total: entries.length });
     try {
+      let seenTaken = true;
       if (sendable.length > 0) {
         const outcome = await this.send(sub, () => this.api.saveSeen(sendable));
         if (outcome !== 'saved' && outcome !== 'rejected') {
           return;
         }
+        seenTaken = outcome === 'saved';
       }
 
-      let refused = false;
+      const taken: HistoryEntry[] = [];
       let done = 0;
+      const onSaved = (count: number) => {
+        done += count;
+        this.progressOf.set({ done, total: entries.length });
+      };
       for (let start = 0; start < entries.length; start += TRANSFER_BATCH) {
-        const batch = entries.slice(start, start + TRANSFER_BATCH);
-        const outcome = await this.send(sub, () => this.api.saveResults(batch));
-        if (outcome === 'rejected') {
-          refused = true;
-        } else if (outcome === 'saved') {
-          done += batch.length;
-          this.progressOf.set({ done, total: entries.length });
-        } else {
+        const saved = await this.saveBatch(
+          sub,
+          entries.slice(start, start + TRANSFER_BATCH),
+          onSaved,
+        );
+        if (saved === null) {
           return;
         }
+        taken.push(...saved);
       }
 
-      if (refused) {
-        this.failureKey.set('settings.transfer.partial');
+      if (!this.signedInAs(sub)) {
         return;
       }
-      if (this.signedInAs(sub)) {
-        this.history.remove(entries.map((entry) => entry.id));
+      this.history.remove(taken.map((entry) => entry.id));
+      if (seenTaken) {
         this.seen.remove(seenIds);
+      }
+      if (taken.length < entries.length) {
+        this.failureKey.set('settings.transfer.partial');
+      } else if (!seenTaken) {
+        this.failureKey.set('settings.transfer.seenRefused');
       }
     } finally {
       this.progressOf.set(null);
@@ -143,11 +154,40 @@ export class DeviceTransferService {
   }
 
   /** Opens the question after a sign-in, unless the device has nothing or this account has answered "not now". */
-  private offer(sub: string): void {
+  private offer(signIn: SignedIn): void {
     this.refresh();
     this.failureKey.set(null);
     const { tests, seen } = this.local();
-    this.asking.set((tests > 0 || seen) && !this.store.transferAsked(sub));
+    this.asking.set((tests > 0 || seen) && !signIn.transferAsked && this.signedInAs(signIn.sub));
+  }
+
+  /**
+   * One batch of tests, split in halves after a `400` until the broken ones stand alone. Returns the tests
+   * the account took (a refused single test is left out), or `null` when the transfer must stop.
+   */
+  private async saveBatch(
+    sub: string,
+    batch: HistoryEntry[],
+    onSaved: (count: number) => void,
+  ): Promise<HistoryEntry[] | null> {
+    const outcome = await this.send(sub, () => this.api.saveResults(batch));
+    if (outcome === 'saved') {
+      onSaved(batch.length);
+      return batch;
+    }
+    if (outcome !== 'rejected') {
+      return null;
+    }
+    if (batch.length === 1) {
+      return [];
+    }
+    const half = Math.ceil(batch.length / 2);
+    const first = await this.saveBatch(sub, batch.slice(0, half), onSaved);
+    if (first === null) {
+      return null;
+    }
+    const second = await this.saveBatch(sub, batch.slice(half), onSaved);
+    return second === null ? null : [...first, ...second];
   }
 
   /**

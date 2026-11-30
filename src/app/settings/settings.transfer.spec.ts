@@ -81,6 +81,12 @@ function entry(id: number): HistoryEntry {
   };
 }
 
+/** The mark of «Не зараз» for `sub`, computed here on its own: SHA-256 of `prepround:` + `sub`, first 16 hex. */
+async function askedKey(sub: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`prepround:${sub}`));
+  return [...new Uint8Array(digest).slice(0, 8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 const entries = (n: number) => Array.from({ length: n }, (_, i) => entry(T0 + i));
 
 describe('Settings: moving the history of the device into the account (PRP-057)', () => {
@@ -121,6 +127,14 @@ describe('Settings: moving the history of the device into the account (PRP-057)'
   const dialog = () => page.querySelector<HTMLElement>('[role=alertdialog]');
   const status = () => page.querySelector<HTMLElement>('[role=status].transfer-progress')?.textContent?.trim();
   const alert = () => page.querySelector<HTMLElement>('[role=alert]')?.textContent?.trim();
+  /** Web Crypto settles on a macrotask of its own: wait for the page to reach the state, up to 50 turns. */
+  async function until(done: () => boolean): Promise<void> {
+    for (let i = 0; i < 50 && !done(); i++) {
+      await settle();
+    }
+    expect(done()).toBe(true);
+  }
+  const marks = () => (storage.values.get(AUTH_KEY) as { transferAsked?: string[] } | undefined)?.transferAsked ?? [];
   const results = () => http.match({ method: 'POST', url: `${baseUrl}/me/results` });
 
   async function signIn(sub: string): Promise<void> {
@@ -130,6 +144,8 @@ describe('Settings: moving the history of the device into the account (PRP-057)'
       expiresAt: '2027-01-29T10:15:00+00:00',
       user: { createdAt: '2026-11-30T10:15:00+00:00' },
     });
+    // Signed in once the account actions or the question show.
+    await until(() => dialog() !== null || button('Вийти') !== undefined);
     await settle();
   }
 
@@ -160,6 +176,8 @@ describe('Settings: moving the history of the device into the account (PRP-057)'
     expect(dialog()).toBeNull();
     expect(button('Перенести з цього пристрою (3)')).toBeDefined();
     expect(document.activeElement?.textContent?.trim()).toBe('Перенести з цього пристрою (3)');
+    const k1 = await askedKey('s1');
+    await until(() => marks().includes(k1));
 
     await signOut();
     expect(button('Перенести з цього пристрою (3)')).toBeUndefined();
@@ -168,6 +186,7 @@ describe('Settings: moving the history of the device into the account (PRP-057)'
     expect(button('Перенести з цього пристрою (3)')).toBeDefined();
 
     await signOut();
+    expect(storage.values.get(AUTH_KEY)).toEqual({ transferAsked: [k1] });
     await signIn('s2');
     expect(dialog()?.textContent).toContain('На цьому пристрої 3 тести.');
     http.expectNone(`${baseUrl}/me/results`);
@@ -183,7 +202,9 @@ describe('Settings: moving the history of the device into the account (PRP-057)'
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle();
     expect(dialog()).toBeNull();
-    expect((storage.values.get(AUTH_KEY) as { transferAsked: string[] }).transferAsked).toEqual(['s1']);
+    const k1 = await askedKey('s1');
+    await until(() => marks().includes(k1));
+    expect(marks()).toEqual([k1]);
   });
 
   it('only «already seen» on the device: the question has no number', async () => {
