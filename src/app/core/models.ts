@@ -213,7 +213,7 @@ export interface HistorySetup {
 export interface HistoryEntry {
   /** `CLOCK.now()` when the test was finished, in milliseconds; the id of `/history/:id`. */
   id: number;
-  /** The same moment as an ISO string in UTC (ends with `Z`). */
+  /** The same moment as an ISO string in UTC (ends with `Z`, from the API too). */
   finishedAt: string;
   setup: HistorySetup;
   correct: number;
@@ -225,3 +225,12 @@ export interface HistoryEntry {
   /** Every question of the test, in the order of the test. */
   answers: HistoryAnswer[];
 }
+
+/** A row of `GET /api/me/results` (spec 5.6): an entry of the history without its answers. */
+export type HistorySummary = Omit<HistoryEntry, 'answers'>;
+
+/**
+ * What became of `POST /api/me/results` for one entry (spec 5.6): `saved` (or skipped as kept already),
+ * `rejected` for good by the server, `unauthorized` (the session is gone), or `retry` later.
+ */
+export type SaveOutcome = 'saved' | 'rejected' | 'unauthorized' | 'retry';

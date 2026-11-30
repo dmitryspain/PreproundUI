@@ -1,7 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AccountHistoryService } from './account-history.service';
 import { ApiService } from './api.service';
+import { AuthStore } from './auth.store';
 import { CLOCK } from './clock';
 import { MAX_EXCLUDED_QUESTIONS, SECONDS_PER_QUESTION } from './config';
 import { isActive } from './distribution';
@@ -10,6 +12,7 @@ import { HistoryStore } from './history.store';
 import { I18n } from './i18n/i18n.service';
 import { LanguageId } from './i18n/languages';
 import { Answers, Field, HistoryEntry, Test, TestRequest, TestResult, TestSetup } from './models';
+import { OutboxStore } from './outbox.store';
 import { SeenStore } from './seen.store';
 
 /** The test in progress, kept only in memory: a reload loses it (spec 3.2). */
@@ -30,6 +33,9 @@ export class TestSessionService {
   private readonly i18n = inject(I18n);
   private readonly history = inject(HistoryStore);
   private readonly seen = inject(SeenStore);
+  private readonly auth = inject(AuthStore);
+  private readonly outbox = inject(OutboxStore);
+  private readonly accountHistory = inject(AccountHistoryService);
   private readonly current = signal<TestSession | null>(null);
   private readonly contentLanguage = signal<LanguageId | null>(null);
   /** `CLOCK.now()` when the current test was received. */
@@ -49,7 +55,7 @@ export class TestSessionService {
   /** Result of the current test once it is finished; `null` while it is in progress. */
   readonly result = this.outcome.asReadonly();
 
-  /** The current result could not be kept in the history on this device; `/result` still shows it. */
+  /** The current result could not be kept on this device, not even to send it to the account; `/result` still shows it. */
   readonly saveFailed = this.historyFailed.asReadonly();
 
   /** A test has been created and not finished yet: only then `/test` makes sense. */
@@ -76,9 +82,11 @@ export class TestSessionService {
       levelIds: [...setup.levelIds],
       topics,
       // The server prefers other questions of these topics (spec 3.5); past its limit the latest seen are kept.
-      excludeQuestionIds: this.seen
-        .forTopics(topics.map((topic) => topic.topicId))
-        .slice(-MAX_EXCLUDED_QUESTIONS),
+      // Signed in, the server knows what the account has seen, except the results still waiting to reach it.
+      excludeQuestionIds: (this.auth.session() !== null
+        ? this.outbox.questionIds()
+        : this.seen.forTopics(topics.map((topic) => topic.topicId))
+      ).slice(-MAX_EXCLUDED_QUESTIONS),
     };
 
     // Read together with the request, which takes the same language for its `lang`.
@@ -94,7 +102,8 @@ export class TestSessionService {
   /**
    * The only way a test ends, by the button or by the timer: grades the answers, keeps the result,
    * adds it to the history and its questions to "already seen" on the device, and goes to `/result`. Does nothing when no test is in progress, so the timer and the button
-   * firing together finish the test once.
+   * firing together finish the test once. Signed in, the result goes to the account instead (through the outbox),
+   * and the device's history and "already seen" stay as they are.
    */
   async finish(answers: Answers): Promise<void> {
     const session = this.current();
@@ -121,9 +130,14 @@ export class TestSessionService {
 
     const result: TestResult = { answers: kept, grades, score: score(test, kept), elapsedMs };
     this.outcome.set(result);
-    // Every question of the test was shown, answered or not (spec 3.5).
-    this.seen.add(test.questions);
-    this.historyFailed.set(!this.history.add(toHistoryEntry(session, result, finishedAt)));
+    const entry = toHistoryEntry(session, result, finishedAt);
+    if (this.auth.session() !== null) {
+      this.historyFailed.set(!this.accountHistory.enqueue(entry, test.questions));
+    } else {
+      // Every question of the test was shown, answered or not (spec 3.5).
+      this.seen.add(test.questions);
+      this.historyFailed.set(!this.history.add(entry));
+    }
     await this.router.navigate(['/result']);
   }
 

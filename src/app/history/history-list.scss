@@ -77,3 +77,9 @@
     flex: 1 1 9rem;
   }
 }
+
+.status {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}

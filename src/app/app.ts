@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AccountHistoryService } from './core/account-history.service';
 import { TPipe } from './core/i18n/pipes';
 import { keepApiAwake } from './core/keep-alive';
 import { PrefsService } from './core/prefs.service';
@@ -19,5 +20,7 @@ export class App {
     // Created with the shell, so the chosen theme, accent and language apply on every route, not only on /settings.
     inject(PrefsService);
     keepApiAwake();
+    // Sends the results still waiting for the account at start, after signing in and when the tab is shown again.
+    inject(AccountHistoryService);
   }
 }

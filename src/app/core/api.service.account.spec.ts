@@ -113,29 +113,41 @@ describe('ApiService Bearer', () => {
     request.flush(null, { status: 401, statusText: 'Unauthorized' });
   });
 
-  it('GET /api/catalog, GET /api/health, POST /api/auth/google and POST /api/tests carry no Authorization while signed in', () => {
+  // PRP-054 changes PRP-053 here on purpose: signed in, POST /api/tests carries Bearer (spec 5.2), see below.
+  it('GET /api/catalog, GET /api/health and POST /api/auth/google carry no Authorization while signed in', () => {
     api.getCatalog().subscribe({ error: () => undefined });
     api.health().subscribe();
     api.signInWithGoogle('cred').subscribe({ error: () => undefined });
-    api
-      .createTest({
-        fieldId: 'it',
-        levelIds: ['l'],
-        topics: [{ topicId: 't', count: 10 }],
-        excludeQuestionIds: [],
-      })
-      .subscribe({ error: () => undefined });
 
     const requests = [
       http.expectOne(`${baseUrl}/catalog?lang=uk`),
       http.expectOne(`${baseUrl}/health`),
       http.expectOne(`${baseUrl}/auth/google`),
-      http.expectOne(`${baseUrl}/tests?lang=uk`),
     ];
     for (const request of requests) {
       expect(request.request.headers.has('Authorization')).toBe(false);
       request.flush(null, { status: 500, statusText: 'Server Error' });
     }
+  });
+
+  it('POST /api/tests carries Bearer while signed in and none when signed out (spec 5.2, PRP-054)', () => {
+    const testRequest = {
+      fieldId: 'it',
+      levelIds: ['l'],
+      topics: [{ topicId: 't', count: 10 }],
+      excludeQuestionIds: [],
+    };
+    api.createTest(testRequest).subscribe({ error: () => undefined });
+    const signedIn = http.expectOne(`${baseUrl}/tests?lang=uk`);
+    expect(signedIn.request.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+    signedIn.flush({ questions: [] });
+
+    storage.values.delete(AUTH_KEY);
+    window.dispatchEvent(new StorageEvent('storage', { key: AUTH_KEY }));
+    api.createTest(testRequest).subscribe({ error: () => undefined });
+    const signedOut = http.expectOne(`${baseUrl}/tests?lang=uk`);
+    expect(signedOut.request.headers.has('Authorization')).toBe(false);
+    signedOut.flush({ questions: [] });
   });
 
   it('takes the token at the moment of the request: a session saved later is used by the next call', () => {

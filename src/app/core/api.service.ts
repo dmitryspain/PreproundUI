@@ -13,8 +13,12 @@ import {
   ApiStatus,
   Catalog,
   Field,
+  HistoryEntry,
+  HistorySetup,
+  HistorySummary,
   Question,
   QuestionType,
+  SaveOutcome,
   SignIn,
   Test,
   TestRequest,
@@ -94,6 +98,35 @@ interface AccountDto {
   provider: string;
 }
 
+/** A result of the account (spec 5.6); `GET /api/me/results` sends it without `answers`. */
+interface ResultDto {
+  id: number;
+  finishedAt: string;
+  setup: HistorySetup;
+  correct: number;
+  total: number;
+  percent: number;
+  elapsedMs: number;
+  topics: { topicId: string; correct: number; total: number }[];
+  answers?: { questionId: string; selectedKeys: number[] }[];
+}
+
+/** Answer of `GET /api/me/results` (spec 5.6). */
+interface ResultsDto {
+  results: ResultDto[];
+}
+
+/** Body of `POST /api/me/results` (spec 5.6): the server grades the answers itself, so no score goes along. */
+interface SaveResultsDto {
+  results: {
+    id: number;
+    finishedAt: string;
+    setup: HistorySetup;
+    elapsedMs: number;
+    answers: { questionId: string; selectedKeys: number[] }[];
+  }[];
+}
+
 /** The only place that talks to the API over HTTP. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -133,8 +166,12 @@ export class ApiService {
       topics: request.topics.map((topic) => ({ topicId: topic.topicId, count: topic.count })),
       excludeQuestionIds: [...request.excludeQuestionIds],
     };
+    // With a session the server leaves out the questions the account has seen (spec 5.2); an invalid token is ignored.
     return this.http
-      .post<TestDto>(`${this.baseUrl}/tests`, body, { params: this.contentParams() })
+      .post<TestDto>(`${this.baseUrl}/tests`, body, {
+        params: this.contentParams(),
+        headers: this.bearer(),
+      })
       .pipe(
         map((dto): Test => ({ questions: dto.questions.map(toQuestion) })),
         catchError((error: unknown) => throwError(() => toApiError(error))),
@@ -185,6 +222,79 @@ export class ApiService {
       .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
   }
 
+  /** The history of the account, newest first (spec 5.6). Errors only with {@link ApiError}. */
+  getAccountResults(): Observable<HistorySummary[]> {
+    return this.http.get<ResultsDto>(`${this.baseUrl}/me/results`, { headers: this.bearer() }).pipe(
+      map((dto) => dto.results.map(toHistorySummary)),
+      catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+    );
+  }
+
+  /**
+   * One result of the account with its answers (spec 5.6); `null` when the account has no such entry.
+   * Errors only with {@link ApiError}.
+   */
+  getAccountResult(id: number): Observable<HistoryEntry | null> {
+    return this.http
+      .get<ResultDto>(`${this.baseUrl}/me/results/${id}`, { headers: this.bearer() })
+      .pipe(
+        map((dto): HistoryEntry | null => ({
+          ...toHistorySummary(dto),
+          answers: (dto.answers ?? []).map((answer) => ({
+            questionId: answer.questionId,
+            selectedKeys: [...answer.selectedKeys],
+          })),
+        })),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(null)
+            : throwError(() => toApiError(error, accountErrorKey)),
+        ),
+      );
+  }
+
+  /**
+   * Saves one finished test to the account (spec 5.6). Never errors: the answer says what to do with the entry.
+   * The score stays here: the server grades the answers by itself.
+   */
+  saveResult(entry: HistoryEntry): Observable<SaveOutcome> {
+    const body: SaveResultsDto = {
+      results: [
+        {
+          id: entry.id,
+          finishedAt: entry.finishedAt,
+          setup: {
+            fieldId: entry.setup.fieldId,
+            levelIds: [...entry.setup.levelIds],
+            topics: entry.setup.topics.map((topic) => ({
+              topicId: topic.topicId,
+              count: topic.count,
+            })),
+            timerEnabled: entry.setup.timerEnabled,
+          },
+          elapsedMs: entry.elapsedMs,
+          answers: entry.answers.map((answer) => ({
+            questionId: answer.questionId,
+            selectedKeys: [...answer.selectedKeys],
+          })),
+        },
+      ],
+    };
+    return this.http
+      .post<unknown>(`${this.baseUrl}/me/results`, body, { headers: this.bearer() })
+      .pipe(
+        map((): SaveOutcome => 'saved'),
+        catchError((error: unknown) => of(saveOutcomeOf(error))),
+      );
+  }
+
+  /** Clears the results and "already seen" of the account (spec 5.6). Errors only with {@link ApiError}. */
+  clearAccountHistory(): Observable<void> {
+    return this.http
+      .delete<void>(`${this.baseUrl}/me/results`, { headers: this.bearer() })
+      .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
+  }
+
   /**
    * `Authorization` of the account endpoints (spec 5), read at the moment of the request. Without a session
    * there is none, and the API answers `401`, which signs the device out.
@@ -229,6 +339,59 @@ function codeOf(body: unknown): string | null {
     return typeof code === 'string' ? code : null;
   }
   return null;
+}
+
+/**
+ * A failed save: no answer, too many requests or a server error may pass, so the entry waits for another try.
+ * Any other `4xx` would only repeat itself, so the entry goes back to the device instead. A `2xx` with a body
+ * that is not JSON still saved the entry.
+ */
+function saveOutcomeOf(error: unknown): SaveOutcome {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'retry';
+  }
+  const { status } = error;
+  if (status >= 200 && status < 300) {
+    return 'saved';
+  }
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+    return 'rejected';
+  }
+  return 'retry';
+}
+
+/**
+ * The API writes dates as `+00:00`; the history keeps them as `toISOString()` does (ending with `Z`), the same
+ * as the entries made on the device. A date that does not parse stays as it came: the pages fall back to the id.
+ */
+function isoUtc(date: string): string {
+  const ms = Date.parse(date);
+  return Number.isNaN(ms) ? date : new Date(ms).toISOString();
+}
+
+function toHistorySummary(dto: ResultDto): HistorySummary {
+  return {
+    id: dto.id,
+    finishedAt: isoUtc(dto.finishedAt),
+    setup: {
+      fieldId: dto.setup.fieldId,
+      levelIds: [...dto.setup.levelIds],
+      topics: dto.setup.topics.map((topic) => ({ topicId: topic.topicId, count: topic.count })),
+      timerEnabled: dto.setup.timerEnabled,
+    },
+    correct: dto.correct,
+    total: dto.total,
+    percent: dto.percent,
+    elapsedMs: dto.elapsedMs,
+    topics: dto.topics.map((topic) => ({
+      topicId: topic.topicId,
+      correct: topic.correct,
+      total: topic.total,
+    })),
+  };
 }
 
 function toField(dto: FieldDto): Field {

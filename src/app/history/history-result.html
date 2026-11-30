@@ -7,4 +7,17 @@
   <app-result-view [result]="view">
     <a class="btn btn-wrap back" routerLink="/history">{{ 'history.back' | t }}</a>
   </app-result-view>
+} @else if (signedIn()) {
+  @if (failure(); as message) {
+    <p class="callout error" role="alert">{{ message }}</p>
+    <div class="pair">
+      <button type="button" class="btn btn-primary" (click)="retry()">{{ 'history.retry' | t }}</button>
+      <a class="btn btn-wrap" routerLink="/history">{{ 'history.back' | t }}</a>
+    </div>
+  } @else {
+    <p class="muted" role="status">{{ 'common.loading' | t }}</p>
+    @if (slow()) {
+      <p class="muted">{{ 'history.slow' | t }}</p>
+    }
+  }
 }

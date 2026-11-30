@@ -6,6 +6,7 @@ import { CLOCK } from './clock';
 import { FILE_DOWNLOAD } from './download';
 import { GOOGLE_SIGN_IN } from './google-sign-in';
 import { AccountUser, ApiError } from './models';
+import { OutboxStore } from './outbox.store';
 
 /** What {@link AuthService} gets instead of an answer when the API said `401`. */
 const SESSION_ENDED = Symbol('session ended');
@@ -22,6 +23,7 @@ export class AuthService {
   private readonly google = inject(GOOGLE_SIGN_IN);
   private readonly download = inject(FILE_DOWNLOAD);
   private readonly clock = inject(CLOCK);
+  private readonly outbox = inject(OutboxStore);
   private readonly ended = signal(false);
 
   /** `null` when signed out; follows sign-in and sign-out in other tabs too. */
@@ -56,7 +58,7 @@ export class AuthService {
   /** The device signs out even when the server cannot be told: the user asked to leave. */
   async signOut(): Promise<void> {
     const request = this.api.signOut();
-    this.store.clear();
+    this.leave();
     try {
       await firstValueFrom(request);
     } catch {
@@ -74,7 +76,7 @@ export class AuthService {
     if ((await this.call(this.api.deleteAccount())) === SESSION_ENDED) {
       return;
     }
-    this.store.clear();
+    this.leave();
     if (sub !== '') {
       // Not awaited: Google may never call back, and the page must not wait for it.
       this.google.revoke(sub).catch(() => undefined);
@@ -96,18 +98,32 @@ export class AuthService {
     );
   }
 
+  /** The API answered `401` to a request of the account: the device signs out, and "sign in again" is due. */
+  endSession(): void {
+    this.leave();
+    this.ended.set(true);
+  }
+
   /** A `401` signs the device out and resolves; any other error rejects. */
   private async call<T>(request: Observable<T>): Promise<T | typeof SESSION_ENDED> {
     try {
       return await firstValueFrom(request);
     } catch (error) {
       if (error instanceof ApiError && error.unauthorized) {
-        this.store.clear();
-        this.ended.set(true);
+        this.endSession();
         return SESSION_ENDED;
       }
       throw error;
     }
+  }
+
+  /**
+   * Every way out of the account: results still waiting for it stay in the history of the device,
+   * so they never go to the next account signed in here (ADR 007, section 5).
+   */
+  private leave(): void {
+    this.outbox.moveToDevice();
+    this.store.clear();
   }
 }
 

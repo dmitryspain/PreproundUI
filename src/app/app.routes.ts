@@ -1,5 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';
+import { map, take } from 'rxjs';
+import { AccountHistoryService } from './core/account-history.service';
+import { AuthStore } from './core/auth.store';
 import { HistoryStore } from './core/history.store';
 import { TestSessionService } from './core/test-session.service';
 import { HistoryList } from './history/history-list';
@@ -35,10 +38,25 @@ export const leaveTest: CanDeactivateFn<TestRun> = async (component) => {
 const hasResult: CanActivateFn = () =>
   inject(TestSessionService).result() !== null || inject(Router).createUrlTree(['/']);
 
-/** An entry that is not kept (a deleted one, a cleared history, a typo) sends to the list instead. */
-const historyEntryExists: CanActivateFn = (route) =>
-  inject(HistoryStore).find(historyId(route.paramMap.get('id'))) !== null ||
-  inject(Router).createUrlTree(['/history']);
+/**
+ * An entry that is not kept (a deleted one, a cleared history, a typo) sends to the list instead. Signed in, the
+ * account is asked (spec 5.6): only its "no such entry" redirects. A failed request opens the page, which explains
+ * it and offers to try again, and so does a slow one at the cold start hint: the page shows the hint while the same
+ * request goes on.
+ */
+const historyEntryExists: CanActivateFn = (route) => {
+  const id = historyId(route.paramMap.get('id'));
+  const router = inject(Router);
+  if (inject(AuthStore).session() === null) {
+    return inject(HistoryStore).find(id) !== null || router.createUrlTree(['/history']);
+  }
+  return inject(AccountHistoryService)
+    .loadEntry(id, true)
+    .pipe(
+      take(1),
+      map((load) => (load.kind === 'missing' ? router.createUrlTree(['/history']) : true)),
+    );
+};
 
 export const routes: Routes = [
   { path: '', component: Home },

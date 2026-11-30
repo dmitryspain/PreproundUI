@@ -17,8 +17,9 @@ import { GOOGLE_CLIENT_ID } from '../core/config';
 import { GOOGLE_SIGN_IN } from '../core/google-sign-in';
 import { I18n } from '../core/i18n/i18n.service';
 import { languageNameKey } from '../core/i18n/languages';
-import { TPipe } from '../core/i18n/pipes';
+import { TPipe, TpPipe } from '../core/i18n/pipes';
 import { translate } from '../core/i18n/translate';
+import { OutboxStore } from '../core/outbox.store';
 import { PrefsService } from '../core/prefs.service';
 import {
   ACCENT_PRESETS,
@@ -42,17 +43,18 @@ interface ThemeOption {
  * (spec 3.8) in a build with Google sign-in.
  */
 @Component({
-  imports: [RouterLink, ThemePreview, TPipe],
+  imports: [RouterLink, ThemePreview, TPipe, TpPipe],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
-  host: { '(document:keydown.escape)': 'cancelDelete()' },
+  host: { '(document:keydown.escape)': 'cancelPanels()' },
 })
 export class Settings {
   protected readonly prefs = inject(PrefsService);
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
   private readonly google = inject(GOOGLE_SIGN_IN);
+  private readonly outbox = inject(OutboxStore);
   private readonly injector = inject(Injector);
 
   /** An empty client id turns sign-in off: no account section, and Google is never contacted. */
@@ -65,12 +67,16 @@ export class Settings {
   protected readonly googleUnavailable = signal(false);
   /** The "delete the account?" panel is open. */
   protected readonly deleting = signal(false);
+  /** Results not saved to the account yet, while the "sign out?" panel is open; 0 when it is closed. */
+  protected readonly unsaved = signal(0);
 
   /** Exists only while signed out in a build with sign-in, so Google is asked for the button only then. */
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
   /** The safe answer of the "delete the account?" panel: it takes the focus when the panel opens (WAI-ARIA alertdialog). */
   private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
+  private readonly signOutCancelButton = viewChild<ElementRef<HTMLElement>>('signOutCancelButton');
+  private readonly signOutButton = viewChild<ElementRef<HTMLElement>>('signOutButton');
 
   /** Every language of the build, each named in its own language; empty with a single one (no switch then). */
   protected readonly languages =
@@ -118,8 +124,40 @@ export class Settings {
     }
   }
 
-  protected signOut(): Promise<void> {
-    return this.run(() => this.auth.signOut());
+  /**
+   * Results not saved to the account yet stay on this device after signing out, so the user is told first.
+   * Without them, it signs out at once.
+   */
+  protected async signOut(): Promise<void> {
+    const unsaved = this.outbox.list().length;
+    if (unsaved > 0) {
+      this.unsaved.set(unsaved);
+      afterNextRender(() => this.signOutCancelButton()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+      return;
+    }
+    await this.run(() => this.auth.signOut());
+  }
+
+  protected async confirmSignOut(): Promise<void> {
+    this.unsaved.set(0);
+    await this.run(() => this.auth.signOut());
+  }
+
+  /** "Cancel" and Escape: still signed in, and the focus goes back to the button. */
+  protected cancelSignOut(): void {
+    if (this.unsaved() === 0) {
+      return;
+    }
+    this.unsaved.set(0);
+    afterNextRender(() => this.signOutButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** Escape closes whichever question is open. */
+  protected cancelPanels(): void {
+    this.cancelDelete();
+    this.cancelSignOut();
   }
 
   protected exportData(): Promise<void> {
@@ -127,6 +165,7 @@ export class Settings {
   }
 
   protected requestDelete(): void {
+    this.unsaved.set(0);
     this.deleting.set(true);
     afterNextRender(() => this.cancelButton()?.nativeElement.focus(), { injector: this.injector });
   }

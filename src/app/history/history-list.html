@@ -1,8 +1,24 @@
 <header class="page-head">
   <p class="eyebrow">{{ 'history.eyebrow' | t }}</p>
   <h1 class="page-title">{{ 'history.title' | t }}</h1>
-  <p class="muted">{{ 'history.sub' | t }}</p>
+  <p class="muted">{{ (signedIn() ? 'history.subAccount' : 'history.sub') | t }}</p>
 </header>
+
+@if (!ready()) {
+  @if (failure(); as message) {
+    <div class="status">
+      <p class="callout error" role="alert">{{ message }}</p>
+      <button type="button" class="btn" (click)="reload()">{{ 'history.retry' | t }}</button>
+    </div>
+  } @else {
+    <div class="status">
+      <p class="muted" role="status">{{ 'common.loading' | t }}</p>
+      @if (slow()) {
+        <p class="muted">{{ 'history.slow' | t }}</p>
+      }
+    </div>
+  }
+}
 
 @if (rows().length > 0) {
   <ul class="entries">
@@ -19,23 +35,30 @@
     }
   </ul>
 
-  @if (clearing()) {
-    <div class="confirm card" role="alertdialog" aria-labelledby="clear-question">
-      <p id="clear-question">{{ 'history.clearQuestion' | t }}</p>
-      <div class="pair">
-        <button type="button" class="btn btn-primary" (click)="confirmClear()">
-          {{ 'history.clearConfirm' | t }}
-        </button>
-        <button #cancelButton type="button" class="btn" (click)="cancelClear()">
-          {{ 'history.clearCancel' | t }}
-        </button>
+  @if (ready()) {
+    @if (clearing()) {
+      <div class="confirm card" role="alertdialog" aria-labelledby="clear-question">
+        <p id="clear-question">
+          {{ (signedIn() ? 'history.clearQuestionAccount' : 'history.clearQuestion') | t }}
+        </p>
+        <div class="pair">
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="confirmClear()">
+            {{ 'history.clearConfirm' | t }}
+          </button>
+          <button #cancelButton type="button" class="btn" (click)="cancelClear()">
+            {{ 'history.clearCancel' | t }}
+          </button>
+        </div>
+        @if (clearError(); as message) {
+          <p class="callout error" role="alert">{{ message }}</p>
+        }
       </div>
-    </div>
-  } @else {
-    <button #clearButton type="button" class="btn btn-ghost clear" (click)="requestClear()">
-      {{ 'history.clear' | t }}
-    </button>
+    } @else {
+      <button #clearButton type="button" class="btn btn-ghost clear" (click)="requestClear()">
+        {{ 'history.clear' | t }}
+      </button>
+    }
   }
-} @else {
+} @else if (ready()) {
   <p class="card empty muted">{{ 'history.empty' | t }}</p>
 }

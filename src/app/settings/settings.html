@@ -128,9 +128,21 @@
               </button>
             </div>
           </div>
+        } @else if (unsaved() > 0) {
+          <div class="confirm card" role="alertdialog" aria-labelledby="sign-out-question">
+            <p id="sign-out-question">{{ unsaved() | tp: 'settings.account.signOutQuestion' }}</p>
+            <div class="pair">
+              <button type="button" class="btn btn-primary" (click)="confirmSignOut()">
+                {{ 'settings.account.signOutConfirm' | t }}
+              </button>
+              <button #signOutCancelButton type="button" class="btn" (click)="cancelSignOut()">
+                {{ 'settings.account.signOutCancel' | t }}
+              </button>
+            </div>
+          </div>
         } @else {
           <div class="account-actions">
-            <button type="button" class="btn" [disabled]="busy()" (click)="signOut()">
+            <button #signOutButton type="button" class="btn" [disabled]="busy()" (click)="signOut()">
               {{ 'settings.account.signOut' | t }}
             </button>
             <button type="button" class="btn" [disabled]="busy()" (click)="exportData()">

@@ -36,12 +36,12 @@ export class HistoryStore {
   /** Broken JSON reads as `null` already; anything but a list of entries counts as an empty history too. */
   private read(): HistoryEntry[] {
     const raw = this.storage.get<unknown>(HISTORY_KEY);
-    return Array.isArray(raw) ? raw.filter(isEntry) : [];
+    return Array.isArray(raw) ? raw.filter(isHistoryEntry) : [];
   }
 }
 
 /** Only the fields the pages read, so a damaged entry is skipped instead of breaking `/history`. */
-function isEntry(value: unknown): value is HistoryEntry {
+export function isHistoryEntry(value: unknown): value is HistoryEntry {
   if (typeof value !== 'object' || value === null) {
     return false;
   }

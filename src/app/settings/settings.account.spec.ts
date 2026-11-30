@@ -301,6 +301,100 @@ describe('Settings account section (PRP-053)', () => {
     expect(JSON.parse(download.saved[0].content)).toEqual(body);
   });
 
+  /** PRP-054: two finished tests still waiting for the account. */
+  const waiting = [1764497700000, 1764497800000].map((id) => ({
+    entry: {
+      id,
+      finishedAt: new Date(id).toISOString(),
+      setup: { fieldId: 'it', levelIds: ['l'], topics: [{ topicId: 'a', count: 1 }], timerEnabled: false },
+      correct: 1,
+      total: 1,
+      percent: 100,
+      elapsedMs: 1000,
+      topics: [{ topicId: 'a', correct: 1, total: 1 }],
+      answers: [{ questionId: `a-${id}`, selectedKeys: [0] }],
+    },
+    questions: [{ id: `a-${id}`, topicId: 'a' }],
+  }));
+
+  it('«Вийти» with 2 results in the outbox warns with the number 2 first; confirming moves both to the device, then signs out (PRP-054)', async () => {
+    storage.values.set(AUTH_KEY, stored);
+    storage.values.set('prepround.outbox.v1', waiting);
+    await render();
+    http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google' });
+    await settle();
+
+    button('Вийти')!.click();
+    await settle();
+    const dialog = page.querySelector<HTMLElement>('[role=alertdialog]');
+    expect(dialog).not.toBeNull();
+    expect(dialog!.textContent).toContain(
+      'Вийти? 2 результати ще не збережено в акаунті — вони лишаться на цьому пристрої.',
+    );
+    expect(document.activeElement?.textContent?.trim()).toBe('Скасувати');
+    http.expectNone(`${baseUrl}/auth/session`);
+    expect(storage.values.get(AUTH_KEY)).toEqual(stored);
+
+    button('Вийти')!.click();
+    http
+      .expectOne({ method: 'DELETE', url: `${baseUrl}/auth/session` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    expect(storage.values.has(AUTH_KEY)).toBe(false);
+    expect(storage.values.has('prepround.outbox.v1')).toBe(false);
+    const history = storage.values.get('prepround.history.v1') as { id: number }[];
+    expect(history.map((entry) => entry.id).sort()).toEqual([1764497700000, 1764497800000]);
+    expect(storage.values.get('prepround.seen.v1')).toEqual({
+      a: ['a-1764497700000', 'a-1764497800000'],
+    });
+  });
+
+  it('the sign-out warning: «Скасувати» and Escape keep the session and the outbox (PRP-054)', async () => {
+    storage.values.set(AUTH_KEY, stored);
+    storage.values.set('prepround.outbox.v1', waiting.slice(0, 1));
+    await render();
+    http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google' });
+    await settle();
+
+    button('Вийти')!.click();
+    await settle();
+    expect(page.querySelector('[role=alertdialog]')!.textContent).toContain('Вийти? 1 результат ще не збережено');
+    button('Скасувати')!.click();
+    await settle();
+    expect(page.querySelector('[role=alertdialog]')).toBeNull();
+    expect(document.activeElement?.textContent?.trim()).toBe('Вийти');
+
+    button('Вийти')!.click();
+    await settle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(page.querySelector('[role=alertdialog]')).toBeNull();
+    http.expectNone(`${baseUrl}/auth/session`);
+    expect(storage.values.get(AUTH_KEY)).toEqual(stored);
+    expect(storage.values.get('prepround.outbox.v1')).toEqual(waiting.slice(0, 1));
+    expect(storage.values.has('prepround.history.v1')).toBe(false);
+  });
+
+  it('deleting the account with results in the outbox keeps them on the device (PRP-054)', async () => {
+    storage.values.set(AUTH_KEY, stored);
+    storage.values.set('prepround.outbox.v1', waiting);
+    await render();
+    http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google' });
+    await settle();
+
+    button('Видалити акаунт')!.click();
+    await settle();
+    button('Видалити')!.click();
+    http
+      .expectOne({ method: 'DELETE', url: `${baseUrl}/me` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    expect(storage.values.has('prepround.outbox.v1')).toBe(false);
+    expect((storage.values.get('prepround.history.v1') as unknown[]).length).toBe(2);
+  });
+
   it('«Вийти» sends DELETE /api/auth/session with the Bearer and shows the Google button again', async () => {
     storage.values.set(AUTH_KEY, stored);
     await render();

@@ -117,14 +117,19 @@ export const en: Record<MessageKey, Message> = {
   'history.eyebrow': 'Your tests',
   'history.title': 'History',
   'history.sub': 'Kept only on this device.',
+  'history.subAccount': 'Kept in your account and the same on all your devices.',
   'history.empty': 'The history is empty.',
   'history.entryTitle': 'Result',
   'history.back': 'Back to history',
   'history.clear': 'Clear history',
   'history.clearQuestion':
     'Clear the history? The results and the list of questions already seen will be deleted from this device.',
+  'history.clearQuestionAccount':
+    'Clear the history of the account? The results and the list of questions already seen will be deleted from the account on all devices.',
   'history.clearConfirm': 'Clear',
   'history.clearCancel': 'Cancel',
+  'history.slow': 'The server is waking up after being idle, which can take up to a minute.',
+  'history.retry': 'Try again',
 
   /* ---- settings (/settings) ---- */
   'settings.eyebrow': 'Personalization',
@@ -141,10 +146,16 @@ export const en: Record<MessageKey, Message> = {
   'settings.account.sub': 'Signing in is optional: without it, everything works on this device.',
   'settings.account.signedInAs': 'Signed in as {name} ({email})',
   'settings.account.signOut': 'Sign out',
+  'settings.account.signOutQuestion': {
+    one: 'Sign out? {n} result is not saved to the account yet — it will stay on this device.',
+    other: 'Sign out? {n} results are not saved to the account yet — they will stay on this device.',
+  },
+  'settings.account.signOutConfirm': 'Sign out',
+  'settings.account.signOutCancel': 'Cancel',
   'settings.account.export': 'Download my data',
   'settings.account.delete': 'Delete account',
   'settings.account.deleteQuestion':
-    'Delete the account and everything saved in it? This happens at once and for good.',
+    'Delete the account and everything saved in it? It is gone at once and for good; only the database backups at Neon keep it for a while, until their restore window passes.',
   'settings.account.deleteConfirm': 'Delete',
   'settings.account.deleteCancel': 'Cancel',
   'settings.account.privacy': 'What we keep',
@@ -167,7 +178,7 @@ export const en: Record<MessageKey, Message> = {
   'privacy.account.title': 'Account (Google sign-in)',
   'privacy.account.stored.title': 'What we keep',
   'privacy.account.stored.text':
-    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email, name and photo from Google only to show them: they stay on this device together with the session key and never reach the server. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used.',
+    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email and name from Google only to show them: they stay on this device together with the session key and never reach the server. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used.',
   'privacy.account.purpose.title': 'Why',
   'privacy.account.purpose.text':
     'So that your history and the questions already seen are the same on all your devices. You turn this sync on yourself by signing in; the legal basis is providing the service you asked for (GDPR Art. 6(1)(b)).',
@@ -176,7 +187,7 @@ export const en: Record<MessageKey, Message> = {
     'The data is kept as long as the account exists. A session on a device ends after 60 days without use, and then you need to sign in again. After an account is deleted, its data may remain for a while in the database backups at Neon until their restore window passes.',
   'privacy.account.rights.title': 'Your rights',
   'privacy.account.rights.text':
-    'You can download all your data as a file or delete your account on the Settings page, with no emails and no waiting. Deleting erases everything at once and for good.',
+    'You can download all your data as a file or delete your account on the Settings page, with no emails and no waiting. Deleting erases everything from the working database at once; the backups at Neon keep it until their restore window passes.',
   'privacy.account.revoke': "Revoke this site's access to your Google account:",
   'privacy.analytics.title': 'Analytics',
   'privacy.analytics.text':
