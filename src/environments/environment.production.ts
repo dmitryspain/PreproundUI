@@ -9,5 +9,5 @@ export const environment = {
   defaultLanguage: 'en' as const,
   // Google sign-in (ADR 007). Empty = no sign-in in the interface; PRP-055 turns it on in production.
   // Read only through GOOGLE_CLIENT_ID.
-  googleClientId: '',
+  googleClientId: '152615280027-9mruqi0sc002mp4qm9f9soppoee8sjoa.apps.googleusercontent.com',
 };
