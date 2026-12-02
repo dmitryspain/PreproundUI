@@ -3,7 +3,7 @@
     <!-- The logo leads home even during a test: the test page asks before leaving it (spec 3.2).
          No history or settings link and no language switch while a test runs, so a test never changes its language halfway (ADR 006). -->
     <a class="logo glow" routerLink="/"
-      ><span class="logo-mark" aria-hidden="true"></span>Prepround</a
+      ><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">Prepround</span></a
     >
     @if (!sessions.inProgress()) {
       <div class="header-actions">
@@ -53,6 +53,7 @@
             <circle cx="12" cy="12" r="3" />
           </svg>
         </a>
+        <app-account-menu />
       </div>
     }
   </div>

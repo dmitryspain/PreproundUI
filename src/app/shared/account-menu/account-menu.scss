@@ -1,0 +1,90 @@
+:host {
+  display: contents;
+}
+
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.toggle {
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.sign-in {
+  gap: 6px;
+  padding: 0 var(--sp-3);
+  white-space: nowrap;
+
+  svg {
+    display: none;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  display: grid;
+  gap: var(--sp-3);
+  width: min(300px, calc(100vw - 2 * var(--space-page)));
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  // Opaque under the surface, which some themes make translucent.
+  background: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg);
+  box-shadow: 0 16px 40px -16px color-mix(in srgb, var(--ink) 40%, transparent);
+  font-size: var(--fs-sm);
+
+  p {
+    margin: 0;
+  }
+}
+
+.who {
+  display: grid;
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--ink-3);
+  }
+}
+
+// Kept while the script of Google loads, so the panel does not jump.
+.google-button {
+  min-height: 44px;
+}
+
+// A phone has no room for the word: an icon, named by its aria-label.
+@media (max-width: 559px) {
+  .sign-in {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+
+    svg {
+      display: block;
+    }
+
+    .label {
+      display: none;
+    }
+  }
+}

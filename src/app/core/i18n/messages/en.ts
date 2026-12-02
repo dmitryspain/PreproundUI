@@ -8,6 +8,9 @@ export const en: Record<MessageKey, Message> = {
   'nav.settings': 'Settings',
   'nav.history': 'History',
   'nav.privacy': 'Privacy',
+  'nav.signIn': 'Sign in',
+  'nav.account': 'Account',
+  'nav.manageAccount': 'Manage account',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',

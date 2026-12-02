@@ -1,0 +1,82 @@
+@if (enabled) {
+  <div class="menu">
+    @if (auth.user(); as user) {
+      <button
+        #toggleButton
+        type="button"
+        class="toggle avatar"
+        aria-controls="account-panel"
+        [attr.aria-expanded]="open()"
+        [attr.aria-label]="'nav.account' | t"
+        [attr.title]="'nav.account' | t"
+        (click)="toggle()"
+      >
+        {{ initial() }}
+      </button>
+    } @else {
+      <button
+        #toggleButton
+        type="button"
+        class="toggle btn btn-primary sign-in"
+        aria-controls="account-panel"
+        [attr.aria-expanded]="open()"
+        [attr.aria-label]="'nav.signIn' | t"
+        (click)="toggle()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+        <span class="label">{{ 'nav.signIn' | t }}</span>
+      </button>
+    }
+
+    @if (open()) {
+      <div id="account-panel" class="panel" [attr.aria-busy]="busy()">
+        @if (auth.user(); as user) {
+          <p class="who">
+            <strong>{{ user.name }}</strong>
+            <span>{{ user.email }}</span>
+          </p>
+          @if (unsaved() > 0) {
+            <p>{{ unsaved() | tp: 'settings.account.signOutQuestion' }}</p>
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="signOut()">
+              {{ 'settings.account.signOutConfirm' | t }}
+            </button>
+            <button #cancelButton type="button" class="btn" (click)="dismiss()">
+              {{ 'settings.account.signOutCancel' | t }}
+            </button>
+          } @else {
+            <a class="btn" routerLink="/settings" (click)="close()">{{
+              'nav.manageAccount' | t
+            }}</a>
+            <button type="button" class="btn" [disabled]="busy()" (click)="signOut()">
+              {{ 'settings.account.signOut' | t }}
+            </button>
+          }
+        } @else {
+          @if (auth.sessionEnded()) {
+            <p class="callout warn" role="status">{{ 'errors.sessionEnded' | t }}</p>
+          }
+          <p>{{ 'settings.account.sub' | t }}</p>
+          <div #googleButton class="google-button"></div>
+          <a routerLink="/privacy" (click)="close()">{{ 'settings.account.privacy' | t }}</a>
+          @if (googleUnavailable()) {
+            <p class="callout error" role="alert">{{ 'settings.account.googleUnavailable' | t }}</p>
+          }
+        }
+        @if (error(); as message) {
+          <p class="callout error" role="alert">{{ message }}</p>
+        }
+      </div>
+    }
+  </div>
+}

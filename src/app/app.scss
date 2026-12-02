@@ -77,6 +77,18 @@
   }
 }
 
+// On a phone the mark alone makes room for the actions; the name stays for screen readers.
+@media (max-width: 559px) {
+  .header-bar:has(.header-actions) .logo-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 // The language switch and the history and settings links sit together at the right edge.
 .header-actions {
   display: flex;

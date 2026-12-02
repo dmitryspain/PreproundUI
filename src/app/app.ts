@@ -5,10 +5,11 @@ import { TPipe } from './core/i18n/pipes';
 import { keepApiAwake } from './core/keep-alive';
 import { PrefsService } from './core/prefs.service';
 import { TestSessionService } from './core/test-session.service';
+import { AccountMenu } from './shared/account-menu/account-menu';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, AccountMenu, LanguageSwitch],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

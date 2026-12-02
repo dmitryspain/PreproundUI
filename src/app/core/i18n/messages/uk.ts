@@ -11,6 +11,9 @@ export const uk = {
   'nav.settings': 'Налаштування',
   'nav.history': 'Історія',
   'nav.privacy': 'Конфіденційність',
+  'nav.signIn': 'Увійти',
+  'nav.account': 'Акаунт',
+  'nav.manageAccount': 'Керувати акаунтом',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
