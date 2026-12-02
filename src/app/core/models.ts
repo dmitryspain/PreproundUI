@@ -32,12 +32,14 @@ export interface Account {
 /** `GET /api/me/export` (spec 5.5) exactly as the server sent it: the file must keep every field of it. */
 export type AccountExport = Readonly<Record<string, unknown>>;
 
-/** The signed-in user as this device shows them; name and email come from Google and never reach the server. */
+/** The signed-in user as this device shows them; name, email and picture come from Google and never reach the server. */
 export interface AccountUser {
   /** Google account id; the hint for revoking access. */
   sub: string;
   name: string;
   email: string;
+  /** Address of the photo at Google ({@link googlePicture}); absent without one. */
+  picture?: string;
 }
 
 /** The session kept under `prepround.auth.v1` (ADR 007, section 2). */

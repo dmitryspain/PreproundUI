@@ -4,7 +4,7 @@ import { I18n } from '../core/i18n/i18n.service';
 import { TPipe } from '../core/i18n/pipes';
 
 /** The date of the last change of the text below; bump it with every change of its meaning. */
-const UPDATED_ON = Date.UTC(2026, 10, 30);
+const UPDATED_ON = Date.UTC(2026, 11, 2);
 
 /** Where Google lists the apps that have access to an account (ADR 007, section 7). */
 const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions';

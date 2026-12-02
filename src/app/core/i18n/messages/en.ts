@@ -151,7 +151,8 @@ export const en: Record<MessageKey, Message> = {
   'settings.account.signOut': 'Sign out',
   'settings.account.signOutQuestion': {
     one: 'Sign out? {n} result is not saved to the account yet — it will stay on this device.',
-    other: 'Sign out? {n} results are not saved to the account yet — they will stay on this device.',
+    other:
+      'Sign out? {n} results are not saved to the account yet — they will stay on this device.',
   },
   'settings.account.signOutConfirm': 'Sign out',
   'settings.account.signOutCancel': 'Cancel',
@@ -198,7 +199,7 @@ export const en: Record<MessageKey, Message> = {
   'privacy.account.title': 'Account (Google sign-in)',
   'privacy.account.stored.title': 'What we keep',
   'privacy.account.stored.text':
-    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email and name from Google only to show them: they stay on this device together with the session key and never reach the server. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used. If you answered “Not now” to moving this device’s history to the account, after you sign out the device keeps only a de-identified mark of that (a hash of the account identifier).',
+    'After you sign in with Google, the server keeps the identifier of your Google account (the sub field), the dates the account was created and last signed in, your test results and the list of questions already seen. The app gets your email, name and the address of your profile photo from Google only to show them: they stay on this device together with the session key and are not kept on the server. The photo itself is loaded by your browser from Google’s servers (lh3.googleusercontent.com), so Google sees that request, including your IP address. For signing in, the server also keeps session records: a hash of the session key (not the key itself) and the dates the session was created and last used. If you answered “Not now” to moving this device’s history to the account, after you sign out the device keeps only a de-identified mark of that (a hash of the account identifier).',
   'privacy.account.purpose.title': 'Why',
   'privacy.account.purpose.text':
     'So that your history and the questions already seen are the same on all your devices. You turn this sync on yourself by signing in; the legal basis is providing the service you asked for (GDPR Art. 6(1)(b)).',

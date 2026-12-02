@@ -128,6 +128,20 @@ describe('AccountMenu', () => {
     expect(page.querySelectorAll('[role=alert]')).toHaveLength(2);
   });
 
+  it('shows the photo, and the letter once the photo fails', async () => {
+    const picture = 'https://lh3.googleusercontent.com/a/x';
+    user.set({ sub: 's', name: 'Олена', email: 'o@example.com', picture });
+    const { fixture, page } = await create();
+    const image = page.querySelector<HTMLImageElement>('.avatar img')!;
+    expect(image.src).toBe(picture);
+    expect(image.getAttribute('referrerpolicy')).toBe('no-referrer');
+
+    image.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(page.querySelector('.avatar img')).toBeNull();
+    expect(page.querySelector('.avatar')?.textContent?.trim()).toBe('О');
+  });
+
   it('signs out at once without unsaved results', async () => {
     user.set({ sub: 's', name: 'Олена', email: 'o@example.com' });
     const { page, press } = await create();

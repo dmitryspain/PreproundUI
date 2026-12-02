@@ -81,7 +81,9 @@ describe('Privacy', () => {
         ] as const) {
           expect(account.textContent).toContain(t(key));
         }
-        const revoke = account.querySelector<HTMLAnchorElement>('a[href="https://myaccount.google.com/permissions"]');
+        const revoke = account.querySelector<HTMLAnchorElement>(
+          'a[href="https://myaccount.google.com/permissions"]',
+        );
         expect(revoke).not.toBeNull();
         // Opens in a new tab and gives that tab no handle back to this page.
         expect(revoke?.getAttribute('target')).toBe('_blank');
@@ -104,14 +106,14 @@ describe('Privacy', () => {
     });
   }
 
-  // The date is a calendar day (30 November 2026). Formatted in the local zone, midnight UTC is 29 November west of
+  // The date is a calendar day (2 December 2026). Formatted in the local zone, midnight UTC is 1 December west of
   // Greenwich; run `TZ=America/Los_Angeles npx ng test` to check that zone too.
-  it('shows the update date as 30 November 2026 in both languages, whatever the local time zone', async () => {
+  it('shows the update date as 2 December 2026 in both languages, whatever the local time zone', async () => {
     const uk = await render('uk', '');
-    expect(uk.querySelector('.updated')?.textContent?.trim()).toBe('Оновлено 30 листопада 2026 р.');
+    expect(uk.querySelector('.updated')?.textContent?.trim()).toBe('Оновлено 2 грудня 2026 р.');
 
     TestBed.resetTestingModule();
     const en = await render('en', '');
-    expect(en.querySelector('.updated')?.textContent?.trim()).toBe('Last updated November 30, 2026');
+    expect(en.querySelector('.updated')?.textContent?.trim()).toBe('Last updated December 2, 2026');
   });
 });

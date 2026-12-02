@@ -4,6 +4,7 @@ import { ApiService } from './api.service';
 import { AuthStore } from './auth.store';
 import { CLOCK } from './clock';
 import { FILE_DOWNLOAD } from './download';
+import { googlePicture } from './google-picture';
 import { GOOGLE_SIGN_IN } from './google-sign-in';
 import { AccountUser, ApiError } from './models';
 import { OutboxStore } from './outbox.store';
@@ -36,7 +37,11 @@ export class AuthService {
   /** `null` when signed out; follows sign-in and sign-out in other tabs too. */
   readonly user = computed((): AccountUser | null => {
     const session = this.store.session();
-    return session ? { sub: session.sub, name: session.name, email: session.email } : null;
+    if (!session) {
+      return null;
+    }
+    const { sub, name, email, picture } = session;
+    return { sub, name, email, ...(picture ? { picture } : {}) };
   });
 
   /** The server dropped the session (`401`) since the page opened: "sign in again" is due. */
@@ -49,7 +54,7 @@ export class AuthService {
   readonly signedIn: Observable<SignedIn> = this.signIns.asObservable();
 
   /**
-   * Exchanges the credential of the Google button for a session. Name, email and `sub` are read from
+   * Exchanges the credential of the Google button for a session. Name, email, picture and `sub` are read from
    * the credential here and stay on the device. Rejects with {@link ApiError}.
    */
   async signIn(credential: string): Promise<void> {
@@ -146,7 +151,7 @@ export class AuthService {
 }
 
 /**
- * Name, email and `sub` from the payload of the ID token. Decoded as UTF-8 bytes: `atob` alone yields
+ * Name, email, picture and `sub` from the payload of the ID token. Decoded as UTF-8 bytes: `atob` alone yields
  * Latin-1, which garbles Cyrillic names. The server has already checked the token, so a payload
  * that cannot be read only leaves the fields empty.
  */
@@ -166,7 +171,13 @@ function userOf(credential: string): AccountUser {
           : undefined;
       return typeof value === 'string' ? value : '';
     };
-    return { sub: field('sub'), name: field('name'), email: field('email') };
+    const picture = googlePicture(field('picture'));
+    return {
+      sub: field('sub'),
+      name: field('name'),
+      email: field('email'),
+      ...(picture ? { picture } : {}),
+    };
   } catch {
     return { sub: '', name: '', email: '' };
   }

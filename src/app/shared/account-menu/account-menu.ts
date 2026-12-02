@@ -59,6 +59,13 @@ export class AccountMenu {
     return ([...(user?.name || user?.email || '')][0] ?? '').toUpperCase();
   });
 
+  /** A photo that did not load gives way to the letter; another account's photo is tried anew. */
+  protected readonly failedPicture = signal<string | null>(null);
+  protected readonly picture = computed(() => {
+    const url = this.auth.user()?.picture;
+    return url && url !== this.failedPicture() ? url : null;
+  });
+
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
   private readonly toggleButton = viewChild<ElementRef<HTMLElement>>('toggleButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');

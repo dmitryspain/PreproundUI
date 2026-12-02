@@ -135,6 +135,22 @@ describe('AuthService', () => {
     });
   });
 
+  it.each([
+    ['https://lh3.googleusercontent.com/a/x=s96-c', 'https://lh3.googleusercontent.com/a/x=s96-c'],
+    ['https://evil.example/a', undefined],
+    [undefined, undefined],
+  ])('picture %s is shown and kept as %s, after a reload too', async (picture, kept) => {
+    setUp();
+    const done = auth.signIn(jwt({ sub: 's1', name: 'N', email: 'n@example.com', picture }));
+    flushSignIn();
+    await done;
+    expect(auth.user()?.picture).toBe(kept);
+
+    storage.set(AUTH_KEY, { ...stored, picture });
+    const reloaded = TestBed.runInInjectionContext(() => new AuthStore());
+    expect(reloaded.session()?.picture).toBe(kept);
+  });
+
   it('decodes Cyrillic, an emoji and an apostrophe in the name as UTF-8 (base64url with - and _)', async () => {
     setUp();
     const name = "Мар'яна 🚀 Ґонта ?>?";

@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { googlePicture } from './google-picture';
 import { StoredSession } from './models';
 import { STORAGE } from './storage';
 
@@ -113,12 +114,14 @@ export class AuthStore {
     if (!text(record.token) || record.token === '') {
       return null;
     }
+    const picture = googlePicture(record.picture);
     return {
       token: record.token,
       expiresAt: text(record.expiresAt) ? record.expiresAt : '',
       sub: text(record.sub) ? record.sub : '',
       name: text(record.name) ? record.name : '',
       email: text(record.email) ? record.email : '',
+      ...(picture ? { picture } : {}),
     };
   }
 }

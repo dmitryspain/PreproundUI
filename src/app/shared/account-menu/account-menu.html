@@ -11,7 +11,18 @@
         [attr.title]="'nav.account' | t"
         (click)="toggle()"
       >
-        {{ initial() }}
+        @if (picture(); as url) {
+          <img
+            [src]="url"
+            alt=""
+            width="40"
+            height="40"
+            referrerpolicy="no-referrer"
+            (error)="failedPicture.set(url)"
+          />
+        } @else {
+          {{ initial() }}
+        }
       </button>
     } @else {
       <button
