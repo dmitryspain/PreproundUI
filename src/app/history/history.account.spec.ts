@@ -8,7 +8,7 @@ import { ApiService } from '../core/api.service';
 import { AUTH_KEY } from '../core/auth.store';
 import { HISTORY_KEY } from '../core/history.store';
 import { BROWSER_LANGUAGES } from '../core/i18n/languages';
-import { ApiError, Catalog, HistoryEntry, HistorySummary, SaveOutcome } from '../core/models';
+import { ApiError, Catalog, HistoryEntry, HistorySummary, ReviewQuestion, SaveOutcome } from '../core/models';
 import { OUTBOX_KEY } from '../core/outbox.store';
 import { SEEN_KEY } from '../core/seen.store';
 import { AppStorage, STORAGE } from '../core/storage';
@@ -69,6 +69,11 @@ class FakeApi {
   clearAccountHistory(): Observable<void> {
     this.clearCalls++;
     return of(undefined);
+  }
+
+  /** The review of `/history/:id` (PRP-065); its own behaviour is covered in history-review.spec.ts. */
+  getQuestions(): Observable<ReviewQuestion[]> {
+    return of([]);
   }
 }
 

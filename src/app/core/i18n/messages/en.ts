@@ -134,6 +134,12 @@ export const en: Record<MessageKey, Message> = {
   'history.clearCancel': 'Cancel',
   'history.slow': 'The server is waking up after being idle, which can take up to a minute.',
   'history.retry': 'Try again',
+  'history.review.updated':
+    'The question was updated after this test; the marks follow the new version.',
+  'history.review.missing': {
+    one: '{n} question of this test is no longer in the catalog.',
+    other: '{n} questions of this test are no longer in the catalog.',
+  },
 
   /* ---- settings (/settings) ---- */
   'settings.eyebrow': 'Personalization',

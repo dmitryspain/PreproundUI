@@ -6,12 +6,27 @@
 @if (view(); as view) {
   <app-result-view [result]="view">
     <a class="btn btn-wrap back" routerLink="/history">{{ 'history.back' | t }}</a>
+    @if (reviewFailure(); as message) {
+      <p class="callout error" role="alert">{{ message }}</p>
+      <button type="button" class="btn btn-primary" (click)="retryReview()">
+        {{ 'history.retry' | t }}
+      </button>
+    } @else if (reviewLoading()) {
+      <p class="muted" role="status">{{ 'common.loading' | t }}</p>
+      @if (reviewSlow()) {
+        <p class="muted">{{ 'history.slow' | t }}</p>
+      }
+    } @else if (missing() > 0) {
+      <p class="callout warn missing">{{ missing() | tp: 'history.review.missing' }}</p>
+    }
   </app-result-view>
 } @else if (signedIn()) {
   @if (failure(); as message) {
     <p class="callout error" role="alert">{{ message }}</p>
     <div class="pair">
-      <button type="button" class="btn btn-primary" (click)="retry()">{{ 'history.retry' | t }}</button>
+      <button type="button" class="btn btn-primary" (click)="retry()">
+        {{ 'history.retry' | t }}
+      </button>
       <a class="btn btn-wrap" routerLink="/history">{{ 'history.back' | t }}</a>
     </div>
   } @else {

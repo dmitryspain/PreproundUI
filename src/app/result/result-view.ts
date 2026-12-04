@@ -67,6 +67,10 @@ export interface ReviewItemView {
   /** Option keys the user selected; empty without an answer. */
   selectedKeys: readonly number[];
   correct: boolean;
+  /** Position in the test, from 1; without it the position in `review`. History sets it, as it may skip questions. */
+  number?: number;
+  /** The question changed after the test, so the verdict is by its current version (spec 3.5). `/result` leaves it out. */
+  updated?: boolean;
 }
 
 /** Everything the result shows, already graded: the view reads no services, so `/history/:id` can reuse it. */
@@ -75,7 +79,7 @@ export interface ResultViewModel {
   elapsedMs: number;
   /** Weakest topic first, as `breakdownByTopic` orders them. */
   topics: TopicResultView[];
-  /** In the order of the test; `null` hides the review (history keeps no question texts). */
+  /** In the order of the test; `null` hides the review (history shows it once the questions are loaded). */
   review: ReviewItemView[] | null;
 }
 
@@ -103,7 +107,7 @@ export class ResultView {
   private readonly numbered = computed(() =>
     (this.result().review ?? []).map((item, index) => ({
       item,
-      number: index + 1,
+      number: item.number ?? index + 1,
       selected: new Set(item.selectedKeys),
       links: sourceLinks(item.question.sources ?? []),
     })),

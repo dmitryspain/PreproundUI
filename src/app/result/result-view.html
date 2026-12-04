@@ -83,6 +83,10 @@
           </p>
         </div>
 
+        @if (item.updated) {
+          <p class="callout warn updated">{{ 'history.review.updated' | t }}</p>
+        }
+
         <p class="text content-text" [innerHTML]="question.text | contentText"></p>
         @if (question.code; as code) {
           <pre class="code"><code>{{ code.source }}</code></pre>
@@ -115,7 +119,9 @@
             <ul class="sources-list">
               @for (link of entry.links; track link.href) {
                 <li>
-                  <a [href]="link.href" target="_blank" rel="noopener noreferrer">{{ link.host }}</a>
+                  <a [href]="link.href" target="_blank" rel="noopener noreferrer">{{
+                    link.host
+                  }}</a>
                 </li>
               }
             </ul>

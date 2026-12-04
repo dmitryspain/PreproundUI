@@ -8,7 +8,7 @@ import { ApiService } from '../core/api.service';
 import { HISTORY_KEY } from '../core/history.store';
 import { I18n } from '../core/i18n/i18n.service';
 import { BROWSER_LANGUAGES } from '../core/i18n/languages';
-import { Catalog, Field, HistoryEntry } from '../core/models';
+import { Catalog, Field, HistoryEntry, ReviewQuestion } from '../core/models';
 import { PREFS_KEY } from '../core/prefs.service';
 import { SEEN_KEY } from '../core/seen.store';
 import { AppStorage, STORAGE, WebJsonStorage } from '../core/storage';
@@ -54,6 +54,27 @@ class FakeApi {
       ],
     };
     return of({ fields: [field] });
+  }
+
+  /** Every asked question comes back, key 0 right: `entry()` answers it right. */
+  getQuestions(ids: readonly string[]): Observable<ReviewQuestion[]> {
+    return of(
+      ids.map((id) => ({
+        id,
+        topicId: 'a',
+        levelId: 'l',
+        type: 'single' as const,
+        text: `Text ${id}`,
+        code: null,
+        options: [
+          { key: 0, text: 'yes', isCorrect: true },
+          { key: 1, text: 'no', isCorrect: false },
+        ],
+        explanation: 'because',
+        sources: [],
+        updatedAt: '2026-01-01T00:00:00Z',
+      })),
+    );
   }
 }
 
@@ -166,7 +187,7 @@ describe('History pages', () => {
     expect(en.topics).toBe('Topic A');
   });
 
-  it('a click on an entry opens /history/:id with its result and no review', async () => {
+  it('a click on an entry opens /history/:id with its result and its review (spec 3.5, PRP-065)', async () => {
     memory.values.set(HISTORY_KEY, [entry(T1, 10, ['a']), entry(T2, 30, ['a', 'b'])]);
     await open('/history');
 
@@ -181,7 +202,9 @@ describe('History pages', () => {
     expect(
       [...page().querySelectorAll('.topic-title')].map((el) => el.textContent?.trim()),
     ).toEqual(['Тема А']);
-    expect(page().querySelector('.reviews')).toBeNull();
+    // The score stays as saved (3 of 10), the review grades the questions as they are now.
+    expect(page().querySelectorAll('.reviews article.review')).toHaveLength(1);
+    expect(page().querySelector('.reviews .verdict')?.textContent?.trim()).toBe('Правильно');
     const back = [...page().querySelectorAll<HTMLAnchorElement>('a')].find(
       (a) => a.textContent?.trim() === 'До історії',
     );
