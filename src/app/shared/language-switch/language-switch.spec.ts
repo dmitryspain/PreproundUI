@@ -62,6 +62,7 @@ const TEST: Test = {
         { key: 0, text: 'A struct', isCorrect: true },
       ],
       explanation: 'It is System.Int32.',
+      sources: [],
     },
   ],
 };

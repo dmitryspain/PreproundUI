@@ -21,6 +21,7 @@ function question(
       isCorrect: correctKeys.includes(key),
     })),
     explanation: '',
+    sources: [],
   };
 }
 

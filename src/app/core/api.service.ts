@@ -83,6 +83,8 @@ interface QuestionDto {
   code: { lang: string; source: string } | null;
   options: { key: number; text: string; isCorrect: boolean }[];
   explanation: string;
+  /** Absent in an API older than ADR 008. */
+  sources?: string[] | null;
 }
 
 /** Answer of `POST /api/auth/google` (spec 5.4). */
@@ -473,5 +475,6 @@ function toQuestion(dto: QuestionDto): Question {
       isCorrect: option.isCorrect,
     })),
     explanation: dto.explanation,
+    sources: Array.isArray(dto.sources) ? [...dto.sources] : [],
   };
 }

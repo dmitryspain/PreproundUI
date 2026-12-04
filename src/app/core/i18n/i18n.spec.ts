@@ -94,6 +94,7 @@ const QUESTIONS: Question[] = [
     code: { lang: 'csharp', source: 'var xs = db.Users.AsNoTracking();' },
     options: [option(1, false, 'Caches the query'), option(0, true, 'Skips the change tracker')],
     explanation: 'Entities are not tracked.',
+    sources: [],
   },
   {
     id: 'sql-001',
@@ -104,6 +105,7 @@ const QUESTIONS: Question[] = [
     code: null,
     options: [option(2, true, '`COUNT`'), option(0, true, '`SUM`'), option(1, false, '`LIKE`')],
     explanation: 'COUNT and SUM aggregate rows.',
+    sources: [],
   },
   {
     id: 'csharp-002',
@@ -114,6 +116,7 @@ const QUESTIONS: Question[] = [
     code: null,
     options: [option(0, true, 'Yes'), option(1, false, 'No')],
     explanation: 'It is a class.',
+    sources: [],
   },
 ];
 

@@ -128,6 +128,8 @@ export interface Question {
   /** Shuffled by the server and shown in this order. */
   options: QuestionOption[];
   explanation: string;
+  /** Links to the official documentation in file order; empty when the question has none (ADR 008). */
+  sources: string[];
 }
 
 export interface QuestionCode {

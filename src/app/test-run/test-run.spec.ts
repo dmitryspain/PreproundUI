@@ -61,6 +61,7 @@ const SINGLE: Question = {
   code: { lang: 'csharp', source: 'var xs = new List<int>();\n<b>bold</b>' },
   options: [option(2, false), option(0, true), option(1, false)],
   explanation: 'Бо `ChangeTracker` <img src=x onerror=alert(1)>',
+  sources: [],
 };
 
 const MULTIPLE: Question = {
@@ -72,6 +73,7 @@ const MULTIPLE: Question = {
   code: null,
   options: [option(1, false), option(0, true), option(2, true)],
   explanation: 'Пояснення 2',
+  sources: [],
 };
 
 const THIRD: Question = {
@@ -83,6 +85,7 @@ const THIRD: Question = {
   code: null,
   options: [option(1, true), option(0, false)],
   explanation: 'Пояснення 3',
+  sources: [],
 };
 
 const FIELD: Field = {

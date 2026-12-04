@@ -153,6 +153,7 @@ describe('TestSessionService.finish', () => {
       text: '',
       code: null,
       explanation: '',
+      sources: [],
       options: [option(1, false), option(0, true)],
     },
     {
@@ -163,6 +164,7 @@ describe('TestSessionService.finish', () => {
       text: '',
       code: null,
       explanation: '',
+      sources: [],
       options: [option(2, true), option(0, true), option(1, false)],
     },
     {
@@ -173,6 +175,7 @@ describe('TestSessionService.finish', () => {
       text: '',
       code: null,
       explanation: '',
+      sources: [],
       options: [option(0, true), option(1, false)],
     },
   ];

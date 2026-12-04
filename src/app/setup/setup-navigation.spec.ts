@@ -88,6 +88,7 @@ const TEST: Test = {
         { key: 1, text: 'b', isCorrect: false },
       ],
       explanation: 'E1',
+      sources: [],
     },
   ],
 };

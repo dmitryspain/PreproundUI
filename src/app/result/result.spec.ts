@@ -56,6 +56,7 @@ function question(id: string, topicId: string, levelId = 'level-a'): Question {
     code: null,
     options: [option(1, false), option(0, true)],
     explanation: `Пояснення ${id}`,
+    sources: [],
   };
 }
 

@@ -254,9 +254,49 @@ describe('ApiService.getCatalog and createTest', () => {
           code: null,
           options: [{ key: 2, text: 'A', isCorrect: true }],
           explanation: 'E',
+          // An API older than ADR 008 sends no sources at all.
+          sources: [],
         },
       ],
     });
+  });
+
+  it('maps question sources as sent and falls back to [] for a missing or broken field (ADR 008)', async () => {
+    const links = ['https://learn.microsoft.com/b', 'https://learn.microsoft.com/a'];
+    const test = firstValueFrom(
+      api.createTest({
+        fieldId: 'it',
+        levelIds: ['junior'],
+        topics: [{ topicId: 'csharp', count: 10 }],
+        excludeQuestionIds: [],
+      }),
+    );
+    const question = (id: string, extra: object) => ({
+      id,
+      topicId: 'csharp',
+      levelId: 'junior',
+      type: 'single',
+      text: 'Q',
+      code: null,
+      options: [{ key: 0, text: 'A', isCorrect: true }],
+      explanation: 'E',
+      ...extra,
+    });
+
+    http.expectOne(`${baseUrl}/tests?lang=uk`).flush({
+      questions: [
+        question('csharp-013', { sources: links }),
+        question('csharp-001', { sources: [] }),
+        question('csharp-002', { sources: null }),
+        question('csharp-003', { sources: 'https://learn.microsoft.com/a' }),
+        question('csharp-004', {}),
+      ],
+    });
+
+    const mapped = (await test).questions;
+    expect(mapped.map((q) => q.sources)).toEqual([links, [], [], [], []]);
+    // A copy: the DTO array is not shared with the model.
+    expect(mapped[0].sources).not.toBe(links);
   });
 
   it('reports a 200 body that breaks the contract with the general text, not a TypeError', async () => {

@@ -23,6 +23,7 @@ function question(id: string, overrides: Partial<Question> = {}): Question {
     code: null,
     options: [option(2, false), option(0, true), option(1, false)],
     explanation: `Пояснення ${id}`,
+    sources: [],
     ...overrides,
   };
 }
