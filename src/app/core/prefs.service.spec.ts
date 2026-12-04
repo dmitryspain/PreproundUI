@@ -145,14 +145,14 @@ describe('PrefsService', () => {
   });
 
   describe('start', () => {
-    // The only test that pins the product default (spec: Grid with «Лайм», 120; owner, 2026-11-29).
+    // The only test that pins the product default (spec: Grid with «Фіолетовий», 285; owner, 2026-12-04).
     // Every other test compares with DEFAULT_THEME / DEFAULT_ACCENT, so a new default breaks only this one.
-    it('defaults to Grid with the lime accent when nothing is saved', () => {
+    it('defaults to Grid with the violet accent when nothing is saved', () => {
       const prefs = create();
 
       expect(prefs.theme()).toBe('grid');
-      expect(prefs.accent()).toBe(120);
-      expect(accentOnHtml()).toBe('120');
+      expect(prefs.accent()).toBe(285);
+      expect(accentOnHtml()).toBe('285');
       expect(storage.writes).toEqual([]);
     });
 

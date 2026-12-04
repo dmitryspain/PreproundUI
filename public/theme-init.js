@@ -42,7 +42,7 @@
   // in sync with DEFAULT_ACCENT in src/app/core/themes.ts.
   var hue = typeof accent === 'number' && isFinite(accent) && accent >= 0 && accent <= 360;
   if (accent !== null && !hue) {
-    accent = 120;
+    accent = 285;
   }
   if (accent !== null) {
     root.style.setProperty('--accent-h-user', String(accent));

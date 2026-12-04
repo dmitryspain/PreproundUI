@@ -61,10 +61,11 @@ export const ACCENT_PRESETS: readonly { id: AccentId; hue: number }[] = [
 
 /**
  * What a new visitor gets, and what a missing or broken field of the saved prefs falls back to (owner's call,
- * PRP-034): Grid (owner, 2026-11-29; `auto` before that), with the lime accent (owner, 2026-11-27). `public/theme-init.js` repeats both values: keep them in sync.
+ * PRP-034): Grid (owner, 2026-11-29; `auto` before that), with the violet accent (owner, 2026-12-04; lime before that). `public/theme-init.js` repeats both values: keep them in sync.
+ * The icons in `public/` (favicon.svg, favicon.ico, apple-touch-icon.png) are drawn in this theme and accent: redraw them with a new default.
  */
 export const DEFAULT_THEME: ThemeChoice = 'grid';
-export const DEFAULT_ACCENT: number = 120;
+export const DEFAULT_ACCENT: number = 285;
 
 /** Dictionary key of the accent's name. */
 export function accentNameKey(id: AccentId): `accent.${AccentId}` {
