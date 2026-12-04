@@ -8,7 +8,7 @@ import { ApiService } from '../core/api.service';
 import { CLOCK } from '../core/clock';
 import { I18n } from '../core/i18n/i18n.service';
 import { BROWSER_LANGUAGES, LanguageId } from '../core/i18n/languages';
-import { Catalog, Field, Test, TestRequest, TestSetup } from '../core/models';
+import { Catalog, Field, HistoryEntry, Test, TestRequest, TestSetup } from '../core/models';
 import { AppStorage, STORAGE } from '../core/storage';
 import { TestSessionService } from '../core/test-session.service';
 import { Setup } from './setup';
@@ -283,8 +283,9 @@ describe('Setup page: "Нові налаштування" and ?stack= on the ope
     expect(timerBox().checked).toBe(false);
     expect(text()).toContain('Розподілено 20 з 20');
     expect(startButton().disabled).toBe(false);
-    // The stack lives only in memory: the history entry does not get it.
-    expect(JSON.stringify([...storage.values.values()])).not.toContain('dotnet');
+    // PRP-069: the history entry keeps the stack the test was started from.
+    const history = storage.values.get('prepround.history.v1') as HistoryEntry[];
+    expect(history.map((entry) => entry.setup.stackId)).toEqual(['dotnet']);
   });
 
   it('after a switch to English on /result the counts drop to the English maxima and the total to the 10 available (PRP-039)', async () => {

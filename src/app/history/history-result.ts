@@ -250,7 +250,7 @@ export class HistoryResult {
 
   /**
    * The settings of the entry against the catalog in the language on screen; `null` until that catalog is here,
-   * so the actions to repeat the test show only then. History does not keep the stack, so none goes along.
+   * so the actions to repeat the test show only then.
    */
   protected readonly retake = computed((): Retake | null => {
     const entry = this.entry();
@@ -270,6 +270,24 @@ export class HistoryResult {
   protected readonly newSetupState = computed((): SetupState | undefined => {
     const entry = this.entry();
     return entry ? { prefill: historySetupAsTest(entry.setup) } : undefined;
+  });
+
+  /**
+   * `?stack=` of "Нові налаштування", as `/result` gives it: only for a stack the field of the entry still has
+   * in the catalog on screen; otherwise, and for an entry made before the stack was kept, none.
+   */
+  protected readonly newSetupQuery = computed((): { stack: string } | null => {
+    const stackId = this.entry()?.setup.stackId;
+    if (!stackId) {
+      return null;
+    }
+    const field = this.catalogs
+      .catalog()
+      ?.fields.find((candidate) => candidate.id === this.entry()?.setup.fieldId);
+    const known = field?.directions.some((direction) =>
+      direction.stacks.some((stack) => stack.id === stackId),
+    );
+    return known ? { stack: stackId } : null;
   });
 
   protected readonly retaking = signal(false);

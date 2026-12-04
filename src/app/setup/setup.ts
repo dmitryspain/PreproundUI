@@ -366,14 +366,17 @@ export class Setup {
   }
 
   /**
-   * The first catalog, or one without the selected field, starts the setup on its first field. Any other is
-   * the same catalog in another language (spec 3.7): the choice is kept by id, only titles and maxima change.
+   * The first catalog, or one without the selected field, starts the setup on the field of the pending prefill
+   * when the catalog has it, otherwise on its first field. Any other is the same catalog in another language
+   * (spec 3.7): the choice is kept by id, only titles and maxima change.
    */
   private applyCatalog(catalog: Catalog): void {
     const field = catalog.fields.find((candidate) => candidate.id === this.fieldId());
     if (!field) {
       // With a single field its step is hidden, so it has to be selected for the user.
-      const first = catalog.fields[0];
+      const prefillFieldId = this.pendingPrefill?.fieldId;
+      const first =
+        catalog.fields.find((candidate) => candidate.id === prefillFieldId) ?? catalog.fields[0];
       if (first) {
         this.selectField(first.id);
       }

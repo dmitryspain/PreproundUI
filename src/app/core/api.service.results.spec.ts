@@ -92,7 +92,12 @@ describe('ApiService account history (spec 5.6)', () => {
     const entries = await result;
     expect(entries[0].finishedAt).toBe('2026-11-30T10:15:00.000Z');
     expect(entries[1].finishedAt).toBe('2026-11-30T10:15:00.000Z');
-    expect(entries[0]).toEqual({ ...serverResult, finishedAt: '2026-11-30T10:15:00.000Z' });
+    // PRP-069: an older API without setup.stackId reads as null.
+    expect(entries[0]).toEqual({
+      ...serverResult,
+      setup: { ...serverResult.setup, stackId: null },
+      finishedAt: '2026-11-30T10:15:00.000Z',
+    });
     expect('answers' in entries[0]).toBe(false);
   });
 
@@ -103,7 +108,7 @@ describe('ApiService account history (spec 5.6)', () => {
     expect(request.request.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
     request.flush({ ...serverResult, answers: localEntry.answers });
 
-    expect(await result).toEqual(localEntry);
+    expect(await result).toEqual({ ...localEntry, setup: { ...localEntry.setup, stackId: null } });
   });
 
   it('GET /api/me/results/{id}: 404 (with code or without body) → null, not an error', async () => {
@@ -143,12 +148,47 @@ describe('ApiService account history (spec 5.6)', () => {
     expect(body.results[0]).toEqual({
       id: localEntry.id,
       finishedAt: localEntry.finishedAt,
-      setup: localEntry.setup,
+      setup: { ...localEntry.setup, stackId: null },
       elapsedMs: localEntry.elapsedMs,
       answers: localEntry.answers,
     });
     request.flush({ saved: 1, skipped: 0 });
     expect(await result).toBe('saved');
+  });
+
+  it('PRP-069: setup.stackId is read from GET (list and by id) and written into the POST body', async () => {
+    const list = firstValueFrom(api.getAccountResults());
+    http.expectOne(`${baseUrl}/me/results`).flush({
+      results: [
+        { ...serverResult, setup: { ...serverResult.setup, stackId: 'dotnet' } },
+        { ...serverResult, id: 2, setup: { ...serverResult.setup, stackId: null } },
+      ],
+    });
+    expect((await list).map((entry) => entry.setup.stackId)).toEqual(['dotnet', null]);
+
+    const one = firstValueFrom(api.getAccountResult(1764497700000));
+    http
+      .expectOne(`${baseUrl}/me/results/1764497700000`)
+      .flush({ ...serverResult, setup: { ...serverResult.setup, stackId: 'dotnet' }, answers: localEntry.answers });
+    expect((await one)?.setup.stackId).toBe('dotnet');
+
+    const saved = firstValueFrom(api.saveResult({ ...localEntry, setup: { ...localEntry.setup, stackId: 'dotnet' } }));
+    const request = http.expectOne({ method: 'POST', url: `${baseUrl}/me/results` });
+    const body = request.request.body as { results: { setup: Record<string, unknown> }[] };
+    expect(body.results[0].setup).toEqual({ ...localEntry.setup, stackId: 'dotnet' });
+    request.flush({ saved: 1, skipped: 0 });
+    expect(await saved).toBe('saved');
+  });
+
+  it('PRP-069: an empty or non-string stackId of a stored entry goes to the server as null (no 400 for the batch)', async () => {
+    for (const stackId of ['', 42 as unknown as string, undefined]) {
+      const saved = firstValueFrom(api.saveResult({ ...localEntry, setup: { ...localEntry.setup, stackId } }));
+      const request = http.expectOne({ method: 'POST', url: `${baseUrl}/me/results` });
+      const body = request.request.body as { results: { setup: Record<string, unknown> }[] };
+      expect(body.results[0].setup['stackId']).toBeNull();
+      request.flush({ saved: 1, skipped: 0 });
+      await saved;
+    }
   });
 
   const outcomes: [string, (r: ReturnType<HttpTestingController['expectOne']>) => void, SaveOutcome][] = [

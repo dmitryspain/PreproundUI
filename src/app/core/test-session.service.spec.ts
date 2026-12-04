@@ -199,6 +199,16 @@ describe('TestSessionService.finish', () => {
     service = TestBed.inject(TestSessionService);
   });
 
+  it('PRP-069: a test started from a stack keeps its id in setup.stackId of the history entry', async () => {
+    await service.start({ ...SETUP, timerEnabled: true }, FIELD, 'stack-x');
+    now = T0 + 1_000;
+
+    await service.finish({});
+
+    const entries = storage.values.get('prepround.history.v1') as HistoryEntry[];
+    expect(entries.map((entry) => entry.setup.stackId)).toEqual(['stack-x']);
+  });
+
   it('writes one history entry with every field of spec 3.5 and adds every question of the test to seen by topic', async () => {
     await service.start({ ...SETUP, timerEnabled: true }, FIELD);
     now = T0 + 42_000;
@@ -218,6 +228,8 @@ describe('TestSessionService.finish', () => {
           { topicId: 'b', count: 10 },
         ],
         timerEnabled: true,
+        // PRP-069: started without a stack.
+        stackId: null,
       },
       correct: 1,
       total: 3,

@@ -220,6 +220,8 @@ export interface HistorySetup {
   /** Topics that had questions in the test, in the order of the setup. */
   topics: TestTopicRequest[];
   timerEnabled: boolean;
+  /** The stack the test was started from; `null` or missing (entries made before it was kept) for none. */
+  stackId?: string | null;
 }
 
 /** A finished test kept on the device under `prepround.history.v1` (spec 3.5). */

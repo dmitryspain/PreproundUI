@@ -417,6 +417,7 @@ function toSaveResult(entry: HistoryEntry): SaveResultsDto['results'][number] {
       levelIds: list(entry.setup.levelIds),
       topics: entry.setup.topics.map((topic) => ({ topicId: topic.topicId, count: topic.count })),
       timerEnabled: entry.setup.timerEnabled,
+      stackId: optionalId(entry.setup.stackId),
     },
     elapsedMs: entry.elapsedMs,
     answers: entry.answers.map((answer) => ({
@@ -424,6 +425,11 @@ function toSaveResult(entry: HistoryEntry): SaveResultsDto['results'][number] {
       selectedKeys: list((answer as Partial<typeof answer> | null)?.selectedKeys),
     })),
   };
+}
+
+/** A stack id that is not a non-empty string (an old entry, an older API) reads as none. */
+function optionalId(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 /**
@@ -444,6 +450,7 @@ function toHistorySummary(dto: ResultDto): HistorySummary {
       levelIds: [...dto.setup.levelIds],
       topics: dto.setup.topics.map((topic) => ({ topicId: topic.topicId, count: topic.count })),
       timerEnabled: dto.setup.timerEnabled,
+      stackId: optionalId(dto.setup.stackId),
     },
     correct: dto.correct,
     total: dto.total,

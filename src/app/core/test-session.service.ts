@@ -157,7 +157,7 @@ export class TestSessionService {
 
 /** Only ids and numbers, so the entry reads the same in every language (spec 3.5). */
 function toHistoryEntry(
-  { setup, test }: TestSession,
+  { setup, stackId, test }: TestSession,
   result: TestResult,
   finishedAt: number,
 ): HistoryEntry {
@@ -172,6 +172,7 @@ function toHistoryEntry(
         .filter(isActive)
         .map((topic) => ({ topicId: topic.topicId, count: topic.count })),
       timerEnabled: setup.timerEnabled,
+      stackId: stackId ?? null,
     },
     ...result.score,
     elapsedMs: result.elapsedMs,

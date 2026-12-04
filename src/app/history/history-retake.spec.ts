@@ -237,6 +237,91 @@ describe('"Пройти ще раз" and "Нові налаштування" on 
     });
   }
 
+  describe('PRP-069: the stack of the entry', () => {
+    const stack = { id: 'st', title: 'St', topicIds: ['a'], icon: null, symbol: null };
+    beforeEach(() => {
+      const withStack = field([topic('a', { junior: 2, middle: 8, senior: 2 }), topic('b', { middle: 6 })]);
+      withStack.directions = [{ id: 'd', title: 'D', stacks: [stack] }];
+      api.catalog = of({ fields: [withStack] });
+    });
+
+    for (const signedIn of [false, true]) {
+      const who = signedIn ? 'signed in' : 'signed out';
+      it(`${who}: a stack still in the catalog → «Нові налаштування» is /setup?stack=st with the prefill of the entry`, async () => {
+        const stored = { ...entry(), setup: { ...entry().setup, stackId: 'st' } };
+        if (signedIn) {
+          storage.values.set(AUTH_KEY, session);
+          storage.values.delete(HISTORY_KEY);
+          api.entry = () => of(stored);
+        } else {
+          storage.values.set(HISTORY_KEY, [stored]);
+        }
+        await open();
+
+        const link = newSetupLink()!;
+        expect(link.getAttribute('href')).toBe('/setup?stack=st');
+        await click(link);
+        await settle();
+        harness.detectChanges();
+
+        expect(
+          [...root().querySelectorAll<HTMLSelectElement>('select')].map((select) => select.value),
+        ).toEqual(['d', 'st']);
+        expect(
+          [...root().querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]')].map((box) => box.checked),
+        ).toEqual([false, true, false]);
+        expect(
+          [...root().querySelectorAll<HTMLInputElement>('.topic input')].map((input) => input.value),
+        ).toEqual(['5', '5']);
+      });
+    }
+
+    it('two fields, an entry of the second without a stack → /setup selects the second field with levels and topics of the entry', async () => {
+      const first: Field = {
+        id: 'first',
+        title: 'First',
+        levels: [{ id: 'x', title: 'X', rank: 1 }],
+        directions: [{ id: 'fd', title: 'FD', stacks: [] }],
+        topics: [topic('z', { x: 3 })],
+      };
+      const second = field([topic('a', { junior: 2, middle: 8, senior: 2 }), topic('b', { middle: 6 })]);
+      second.directions = [{ id: 'd', title: 'D', stacks: [stack] }];
+      api.catalog = of({ fields: [first, second] });
+      await open();
+
+      const link = newSetupLink()!;
+      expect(link.getAttribute('href')).toBe('/setup');
+      await click(link);
+      await settle();
+      harness.detectChanges();
+
+      expect(root().querySelector<HTMLSelectElement>('select')!.value).toBe('f');
+      expect(
+        [...root().querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]')].map((box) => box.checked),
+      ).toEqual([false, true, false]);
+      expect(
+        [...root().querySelectorAll('.topic .topic-title')].map((el) => el.textContent?.trim()),
+      ).toEqual(['Topic a', 'Topic b']);
+      expect(
+        [...root().querySelectorAll<HTMLInputElement>('.topic input')].map((input) => input.value),
+      ).toEqual(['5', '5']);
+      expect(root().querySelector<HTMLInputElement>('input.number')!.value).toBe('10');
+    });
+
+    it('a stack gone from the catalog → «Нові налаштування» is /setup without query', async () => {
+      storage.values.set(HISTORY_KEY, [{ ...entry(), setup: { ...entry().setup, stackId: 'gone' } }]);
+      await open();
+
+      expect(newSetupLink()!.getAttribute('href')).toBe('/setup');
+    });
+
+    it('an old entry without stackId → /setup without query', async () => {
+      await open();
+
+      expect(newSetupLink()!.getAttribute('href')).toBe('/setup');
+    });
+  });
+
   it('topic b is gone from the catalog: start with a alone, the total lowered to 5', async () => {
     api.catalog = of({ fields: [field([topic('a', { middle: 8 })])] });
     await open();
