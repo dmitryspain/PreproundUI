@@ -132,6 +132,15 @@ export interface Question {
   sources: string[];
 }
 
+/** A question of `GET /api/questions` (spec 5.7) for the review of a saved test. */
+export interface ReviewQuestion extends Question {
+  /**
+   * UTC time of the last change of what the question asks and answers, ending with `Z`; later than the test's
+   * `finishedAt` means the question changed after the test (ADR 008). Options come in file order, not shuffled.
+   */
+  updatedAt: string;
+}
+
 export interface QuestionCode {
   lang: string;
   source: string;

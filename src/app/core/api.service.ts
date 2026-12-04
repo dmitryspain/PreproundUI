@@ -18,6 +18,7 @@ import {
   HistorySummary,
   Question,
   QuestionType,
+  ReviewQuestion,
   SaveOutcome,
   SignIn,
   Test,
@@ -85,6 +86,11 @@ interface QuestionDto {
   explanation: string;
   /** Absent in an API older than ADR 008. */
   sources?: string[] | null;
+}
+
+/** Answer of `GET /api/questions` (spec 5.7). */
+interface QuestionsDto {
+  questions: (QuestionDto & { updatedAt: string })[];
 }
 
 /** Answer of `POST /api/auth/google` (spec 5.4). */
@@ -182,6 +188,30 @@ export class ApiService {
       .pipe(
         map((dto): Test => ({ questions: dto.questions.map(toQuestion) })),
         catchError((error: unknown) => throwError(() => toApiError(error))),
+      );
+  }
+
+  /**
+   * Active questions by id for the review of a saved test (spec 5.7), each once, in the order of first appearance;
+   * unknown and deactivated ones are left out. Texts are in the language on screen, or in the base language for a
+   * question without a translation. Errors only with {@link ApiError}.
+   */
+  getQuestions(ids: readonly string[]): Observable<ReviewQuestion[]> {
+    // Repeated `ids`, as ASP.NET binds an array from the query string.
+    const params = ids.reduce((all, id) => all.append('ids', id), new HttpParams());
+    return this.http
+      .get<QuestionsDto>(`${this.baseUrl}/questions`, {
+        params: this.contentParams(params),
+      })
+      .pipe(
+        map((dto): ReviewQuestion[] =>
+          dto.questions.map((question) => ({
+            ...toQuestion(question),
+            updatedAt: isoUtc(question.updatedAt),
+          })),
+        ),
+        // A rejected request is not about test settings, so it is worded as a request in general.
+        catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
       );
   }
 
@@ -318,8 +348,8 @@ export class ApiService {
    * `lang` of a content request (spec 5): the language on screen when the request is made. Added here,
    * so no caller can forget it; the body never carries it.
    */
-  private contentParams(): HttpParams {
-    return new HttpParams().set('lang', this.i18n.language());
+  private contentParams(params = new HttpParams()): HttpParams {
+    return params.set('lang', this.i18n.language());
   }
 }
 
