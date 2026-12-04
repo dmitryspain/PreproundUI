@@ -273,10 +273,9 @@ describe('Settings', () => {
     expect(pressed(page)).toEqual([]);
   });
 
-  it('links «Конфіденційність» to /privacy', async () => {
+  it('has no own «Конфіденційність» link under the cards: the app footer already has one', async () => {
     const page = await render();
 
-    const link = page.querySelector<HTMLAnchorElement>('a[href="/privacy"]');
-    expect(link?.textContent?.trim()).toBe('Конфіденційність');
+    expect(page.querySelector('p.privacy')).toBeNull();
   });
 });
