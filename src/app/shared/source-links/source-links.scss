@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+.sources {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.sources-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+
+  a {
+    // Anchors the absolutely positioned hidden text, so it cannot widen the page.
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}

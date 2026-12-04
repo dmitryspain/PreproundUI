@@ -5,6 +5,7 @@ import type { MessageKey } from './uk';
 export const en: Record<MessageKey, Message> = {
   /* ---- shell ---- */
   'common.loading': 'Loading…',
+  'common.opensInNewTab': '(opens in a new tab)',
   'nav.settings': 'Settings',
   'nav.history': 'History',
   'nav.privacy': 'Privacy',

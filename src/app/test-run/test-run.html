@@ -80,6 +80,7 @@
             {{ (correct() ? 'verdict.correct' : 'verdict.incorrect') | t }}
           </p>
           <p class="explanation content-text" [innerHTML]="question.explanation | contentText"></p>
+          <app-source-links [sources]="question.sources" />
         </section>
       }
 

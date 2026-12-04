@@ -18,6 +18,7 @@ import { MessageKey } from '../core/i18n/translate';
 import { Answers, Question } from '../core/models';
 import { TestSessionService } from '../core/test-session.service';
 import { ContentTextPipe } from '../shared/content-text.pipe';
+import { SourceLinks } from '../shared/source-links/source-links';
 
 /** State of a question in the number grid (spec 3.2). */
 type QuestionState = 'unanswered' | 'answered' | 'correct' | 'incorrect';
@@ -32,7 +33,7 @@ const STATE_LABELS: Readonly<Record<QuestionState, MessageKey>> = {
 
 /** The test itself (spec 3.2): one question at a time, `test.check` locks the answer, one timer for the whole test. */
 @Component({
-  imports: [ContentTextPipe, TPipe, TpPipe],
+  imports: [ContentTextPipe, SourceLinks, TPipe, TpPipe],
   selector: 'app-test-run',
   styleUrl: './test-run.scss',
   templateUrl: './test-run.html',

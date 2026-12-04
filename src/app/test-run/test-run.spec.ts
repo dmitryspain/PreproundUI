@@ -12,6 +12,7 @@ import { ApiService } from '../core/api.service';
 import { CLOCK } from '../core/clock';
 import { Catalog, Field, Question, Test, TestRequest, TestSetup } from '../core/models';
 import { TestSessionService } from '../core/test-session.service';
+import { I18n } from '../core/i18n/i18n.service';
 import { BROWSER_LANGUAGES } from '../core/i18n/languages';
 
 /** `/` renders Setup during a redirect, so the catalog never arrives instead of hitting the network. */
@@ -521,6 +522,104 @@ describe('Test page', () => {
     expect(explanation.querySelector('img')).toBeNull();
     expect(explanation.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(explanation.querySelector('code')?.textContent).toBe('ChangeTracker');
+  });
+
+  describe('"Детальніше" after "Перевірити" (PRP-068)', () => {
+    const URL_MS = 'https://learn.microsoft.com/en-us/x';
+    const sources = () => page().querySelector('.feedback .sources');
+    const links = () => [...page().querySelectorAll<HTMLAnchorElement>('.sources a')];
+    const visibleText = (link: Element) => {
+      const copy = link.cloneNode(true) as Element;
+      copy.querySelectorAll('.sr-only').forEach((el) => el.remove());
+      return copy.textContent?.trim();
+    };
+
+    it('shows the host link under the explanation only after the check; none before', async () => {
+      api.test = { questions: [{ ...SINGLE, sources: [URL_MS] }, MULTIPLE, THIRD] };
+      await open();
+
+      await click(inputs()[1]);
+      expect(page().querySelector('.sources')).toBeNull();
+      expect(page().querySelector('a[target=_blank]')).toBeNull();
+
+      await click(button('Перевірити'));
+
+      expect(page().querySelector('.feedback .explanation + app-source-links .sources')).not.toBeNull();
+      expect(links()).toHaveLength(1);
+      expect(links()[0].getAttribute('href')).toBe(URL_MS);
+      expect(links()[0].getAttribute('target')).toBe('_blank');
+      expect(links()[0].getAttribute('rel')?.split(/\s+/)).toEqual(
+        expect.arrayContaining(['noopener', 'noreferrer']),
+      );
+      expect(visibleText(links()[0])).toBe('learn.microsoft.com');
+      expect(links()[0].querySelector('.sr-only')?.textContent).toBe('(відкривається в новій вкладці)');
+      expect(sources()?.querySelector('.sources-title')?.textContent?.trim()).toBe('Детальніше');
+    });
+
+    it('with sources: [] the checked question has no .sources block', async () => {
+      await open();
+      await click(inputs()[1]);
+      await click(button('Перевірити'));
+
+      expect(page().querySelector('.feedback')).not.toBeNull();
+      expect(page().querySelector('.sources')).toBeNull();
+    });
+
+    it('http:// and javascript: sources are dropped on the test screen too', async () => {
+      api.test = {
+        questions: [{ ...SINGLE, sources: ['http://a.com', 'javascript:alert(1)', URL_MS] }, MULTIPLE, THIRD],
+      };
+      await open();
+      await click(inputs()[1]);
+      await click(button('Перевірити'));
+
+      expect(links().map((link) => link.getAttribute('href'))).toEqual([URL_MS]);
+    });
+
+    it('the hidden text follows the language: "(opens in a new tab)" in English', async () => {
+      api.test = { questions: [{ ...SINGLE, sources: [URL_MS] }, MULTIPLE, THIRD] };
+      await open();
+      const i18n = TestBed.inject(I18n);
+      // The choice is saved on the device; give it back so the next tests stay Ukrainian.
+      try {
+        i18n.setLanguage('en');
+        await harness.fixture.whenStable();
+        await click(inputs()[1]);
+        await click(button('Check'));
+
+        expect(links()[0].querySelector('.sr-only')?.textContent).toBe('(opens in a new tab)');
+        expect(sources()?.querySelector('.sources-title')?.textContent?.trim()).toBe('Learn more');
+      } finally {
+        i18n.setLanguage('uk');
+      }
+    });
+
+    it('a click on the link keeps the timer running and the checked answer', async () => {
+      api.test = { questions: [{ ...SINGLE, sources: [URL_MS] }, MULTIPLE, THIRD] };
+      await open(true);
+      await click(inputs()[1]);
+      await click(button('Перевірити'));
+      clock.advance(5000);
+      await harness.fixture.whenStable();
+      expect(timer()).toBe('Залишилось 2:55');
+
+      // jsdom does not open tabs; stop the default after the app has seen the click.
+      const stop = (event: Event) => event.preventDefault();
+      document.addEventListener('click', stop);
+      try {
+        await click(links()[0]);
+      } finally {
+        document.removeEventListener('click', stop);
+      }
+      clock.advance(1000);
+      await harness.fixture.whenStable();
+
+      expect(url()).toBe('/test');
+      expect(timer()).toBe('Залишилось 2:54');
+      expect(checkedKeys()).toEqual([0]);
+      expect(inputs().every((input) => input.disabled)).toBe(true);
+      expect(sessions.result()).toBeNull();
+    });
   });
 
   it('beforeunload asks while the test is in progress', async () => {

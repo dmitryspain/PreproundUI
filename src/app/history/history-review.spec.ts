@@ -198,6 +198,19 @@ describe('Review of a history entry (PRP-065)', () => {
     expect(page().querySelector('.missing')).toBeNull();
   });
 
+  it('the review links "Детальніше" with the hidden "(відкривається в новій вкладці)" (PRP-068)', async () => {
+    api.questions = (ids, language) =>
+      of(ids.map((id) => ({ ...question(id, language), sources: ['https://www.postgresql.org/docs/'] })));
+    await open(`/history/${FINISHED}`);
+
+    const links = [...page().querySelectorAll('article.review .sources a')];
+    expect(links).toHaveLength(3);
+    for (const link of links) {
+      expect(link.getAttribute('href')).toBe('https://www.postgresql.org/docs/');
+      expect(link.querySelector('.sr-only')?.textContent).toBe('(відкривається в новій вкладці)');
+    }
+  });
+
   it('2 of 3 questions come back: cards numbered 1 and 3, «1 питання … немає в каталозі»', async () => {
     api.questions = (ids, language) => of(ids.filter((id) => id !== 'q2').map((id) => question(id, language)));
     await open(`/history/${FINISHED}`);

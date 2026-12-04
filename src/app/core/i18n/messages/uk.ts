@@ -8,6 +8,7 @@ import type { Message } from './types';
 export const uk = {
   /* ---- shell ---- */
   'common.loading': 'Завантаження…',
+  'common.opensInNewTab': '(відкривається в новій вкладці)',
   'nav.settings': 'Налаштування',
   'nav.history': 'Історія',
   'nav.privacy': 'Конфіденційність',

@@ -14,6 +14,13 @@ import { BROWSER_LANGUAGES } from '../core/i18n/languages';
 
 const option = (key: number, isCorrect: boolean, text = `o${key}`) => ({ key, text, isCorrect });
 
+/** The visible label of a source link: its text without the hidden "opens in a new tab" part. */
+function visibleText(link: Element): string {
+  const copy = link.cloneNode(true) as Element;
+  copy.querySelectorAll('.sr-only').forEach((el) => el.remove());
+  return copy.textContent?.trim() ?? '';
+}
+
 function question(id: string, overrides: Partial<Question> = {}): Question {
   return {
     id,
@@ -264,10 +271,11 @@ describe('ResultView', () => {
     expect(links[0].getAttribute('rel')?.split(/\s+/)).toEqual(
       expect.arrayContaining(['noopener', 'noreferrer']),
     );
-    expect(links[0].textContent?.trim()).toBe('learn.microsoft.com');
+    expect(visibleText(links[0])).toBe('learn.microsoft.com');
+    expect(links[0].querySelector('.sr-only')?.textContent).toBe('(відкривається в новій вкладці)');
     expect(withSources.querySelector('.sources-title')?.textContent?.trim()).toBe('Детальніше');
-    // The block follows the explanation.
-    expect(withSources.querySelector('.explanation + .sources')).not.toBeNull();
+    // The block follows the explanation (inside the shared app-source-links host since PRP-068).
+    expect(withSources.querySelector('.explanation + app-source-links .sources')).not.toBeNull();
 
     expect(without.querySelector('.sources')).toBeNull();
     expect(without.querySelector('a')).toBeNull();
@@ -297,8 +305,11 @@ describe('ResultView', () => {
       }),
     );
     const link = root.querySelector('.review .sources a')!;
-    expect(link.children).toHaveLength(0);
-    expect(link.textContent?.trim()).toBe('x.com');
+    expect(link.querySelector('b')).toBeNull();
+    // The only element inside is the hidden "opens in a new tab" text.
+    expect([...link.children].map((el) => el.className)).toEqual(['sr-only']);
+    expect(link.getAttribute('href')).toBe('https://x.com/<b>y</b>');
+    expect(visibleText(link)).toBe('x.com');
   });
 });
 
@@ -318,7 +329,9 @@ describe('ResultView in English', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('.review .sources-title')?.textContent?.trim()).toBe('Learn more');
-    expect(root.querySelector('.review .sources a')?.textContent?.trim()).toBe('learn.microsoft.com');
+    const link = root.querySelector('.review .sources a')!;
+    expect(visibleText(link)).toBe('learn.microsoft.com');
+    expect(link.querySelector('.sr-only')?.textContent).toBe('(opens in a new tab)');
   });
 });
 

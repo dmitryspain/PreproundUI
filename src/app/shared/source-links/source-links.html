@@ -1,0 +1,14 @@
+@if (links().length > 0) {
+  <div class="sources">
+    <p class="sources-title eyebrow">{{ 'result.sources' | t }}</p>
+    <ul class="sources-list">
+      @for (link of links(); track link.href) {
+        <li>
+          <a [href]="link.href" target="_blank" rel="noopener noreferrer"
+            >{{ link.host }} <span class="sr-only">{{ 'common.opensInNewTab' | t }}</span></a
+          >
+        </li>
+      }
+    </ul>
+  </div>
+}

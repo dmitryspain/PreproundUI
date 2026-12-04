@@ -3,6 +3,7 @@ import { formatDuration } from '../core/format';
 import { TPipe } from '../core/i18n/pipes';
 import { Question, Score } from '../core/models';
 import { ContentTextPipe } from '../shared/content-text.pipe';
+import { SourceLinks } from '../shared/source-links/source-links';
 
 /** Below this share of correct answers, in percent, a topic is weak: its bar is red. */
 export const WEAK_BELOW_PERCENT = 50;
@@ -29,35 +30,8 @@ export interface TopicResultView {
   total: number;
 }
 
-/** A documentation link under the explanation; the text is the site's host. */
-export interface SourceLinkView {
-  href: string;
-  host: string;
-}
-
-/**
- * Links of the "Learn more" block (spec 3.4): only `https://` strings that parse as a URL, labelled by the host
- * without `www.`. The API maps `sources` without checking the items, so anything else is dropped here.
- */
-export function sourceLinks(sources: readonly unknown[]): SourceLinkView[] {
-  const links: SourceLinkView[] = [];
-  for (const source of sources) {
-    if (typeof source !== 'string' || !source.startsWith('https://')) {
-      continue;
-    }
-    let host: string;
-    try {
-      host = new URL(source).hostname;
-    } catch {
-      continue;
-    }
-    if (host === '' || links.some((link) => link.href === source)) {
-      continue;
-    }
-    links.push({ href: source, host: host.replace(/^www\./, '') });
-  }
-  return links;
-}
+// Kept importable from here: the shared block owns the filter now.
+export { sourceLinks, type SourceLinkView } from '../shared/source-links/source-links';
 
 /** A question of the review with the user's answer. */
 export interface ReviewItemView {
@@ -88,7 +62,7 @@ export interface ResultViewModel {
  * Content between the topics and the review (the page's buttons) is projected, so it stays above a long review.
  */
 @Component({
-  imports: [ContentTextPipe, TPipe],
+  imports: [ContentTextPipe, SourceLinks, TPipe],
   selector: 'app-result-view',
   styleUrl: './result-view.scss',
   templateUrl: './result-view.html',
@@ -109,7 +83,6 @@ export class ResultView {
       item,
       number: item.number ?? index + 1,
       selected: new Set(item.selectedKeys),
-      links: sourceLinks(item.question.sources ?? []),
     })),
   );
   /** A wrong answer and no answer are both mistakes: both count as wrong (spec 3.3). */
