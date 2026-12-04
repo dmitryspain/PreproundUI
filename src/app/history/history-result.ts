@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -18,18 +18,55 @@ import { ApiService, errorText } from '../core/api.service';
 import { AuthStore } from '../core/auth.store';
 import { CatalogService } from '../core/catalog.service';
 import { SLOW_CATALOG_HINT_MS } from '../core/config';
+import { isActive, maxFor, refit } from '../core/distribution';
 import { formatDateTime } from '../core/format';
 import { grade } from '../core/grading';
 import { HistoryStore } from '../core/history.store';
 import { I18n } from '../core/i18n/i18n.service';
 import { TPipe, TpPipe } from '../core/i18n/pipes';
-import { HistoryEntry, ReviewQuestion } from '../core/models';
+import { type MessageKey, translate } from '../core/i18n/translate';
+import { Field, HistoryEntry, HistorySetup, ReviewQuestion, TestSetup } from '../core/models';
+import { TestSessionService } from '../core/test-session.service';
 import { ResultView, ResultViewModel, ReviewItemView } from '../result/result-view';
+import { SetupState } from '../setup/setup';
 
 /** The id of `/history/:id` as the store keeps it; anything else matches no entry. */
 export function historyId(param: string | null): number {
   return param === null ? Number.NaN : Number(param);
 }
+
+/**
+ * The settings of the entry as the setup page has them. History keeps only the topics that had questions, so each
+ * takes part with its count, which is also the least its maximum was; the total is their sum.
+ */
+export function historySetupAsTest(setup: HistorySetup): TestSetup {
+  return {
+    fieldId: setup.fieldId,
+    levelIds: [...setup.levelIds],
+    total: setup.topics.reduce((sum, topic) => sum + topic.count, 0),
+    topics: setup.topics.map((topic) => ({ ...topic, max: topic.count })),
+    timerEnabled: setup.timerEnabled,
+  };
+}
+
+/**
+ * The settings of `setup` against `field` as it is now (spec 3.5): levels and topics the field no longer has,
+ * or a topic without questions left on the kept levels, are dropped, and counts drop to the maxima by `refit`.
+ * `null` when no test can be built from what remains.
+ */
+export function retakeSetup(setup: TestSetup, field: Field): TestSetup | null {
+  const levels = new Set(field.levels.map((level) => level.id));
+  const levelIds = setup.levelIds.filter((id) => levels.has(id));
+  const topics = new Map(field.topics.map((topic) => [topic.id, topic]));
+  const kept = setup.topics.filter((share) => {
+    const topic = topics.get(share.topicId);
+    return !!topic && (!isActive(share) || maxFor(topic, levelIds) > 0);
+  });
+  return refit({ ...setup, levelIds, topics: kept }, field);
+}
+
+/** What "try again" starts: the settings and the catalog field, or the message to show instead. */
+type Retake = { setup: TestSetup; field: Field } | MessageKey;
 
 /** How the questions of the review load: the cold start hint while waiting, then the questions or the error. */
 type ReviewLoad =
@@ -56,6 +93,7 @@ export class HistoryResult {
   private readonly catalogs = inject(CatalogService);
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
+  private readonly sessions = inject(TestSessionService);
 
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => historyId(params.get('id')))),
@@ -210,6 +248,33 @@ export class HistoryResult {
     };
   });
 
+  /**
+   * The settings of the entry against the catalog in the language on screen; `null` until that catalog is here,
+   * so the actions to repeat the test show only then. History does not keep the stack, so none goes along.
+   */
+  protected readonly retake = computed((): Retake | null => {
+    const entry = this.entry();
+    const catalog = this.catalogs.catalog();
+    if (!entry || !catalog || this.catalogs.loading()) {
+      return null;
+    }
+    const field = catalog.fields.find((candidate) => candidate.id === entry.setup.fieldId);
+    if (!field) {
+      return 'errors.catalogChanged';
+    }
+    const setup = retakeSetup(historySetupAsTest(entry.setup), field);
+    return setup ? { setup, field } : 'result.retryLanguage';
+  });
+
+  /** "Нові налаштування": the settings of the entry as saved; `Setup` fits them to the catalog itself. */
+  protected readonly newSetupState = computed((): SetupState | undefined => {
+    const entry = this.entry();
+    return entry ? { prefill: historySetupAsTest(entry.setup) } : undefined;
+  });
+
+  protected readonly retaking = signal(false);
+  protected readonly retakeError = signal<string | null>(null);
+
   constructor() {
     // Only for the topic titles: the result itself shows without the API.
     this.catalogs.use();
@@ -227,6 +292,30 @@ export class HistoryResult {
 
   protected retryReview(): void {
     this.reviewRetries.next();
+  }
+
+  /** The same path as `/result`: `start` builds the request, then `/test` opens. */
+  protected async retakeTest(): Promise<void> {
+    const retake = this.retake();
+    // Checked before anything is awaited, so a double click sends a single request.
+    if (this.retaking() || !retake) {
+      return;
+    }
+    this.retakeError.set(null);
+    if (typeof retake === 'string') {
+      this.retakeError.set(translate(retake));
+      return;
+    }
+
+    this.retaking.set(true);
+    try {
+      await this.sessions.start(retake.setup, retake.field, null);
+      await this.router.navigate(['/test']);
+    } catch (error) {
+      this.retakeError.set(errorText(error));
+    } finally {
+      this.retaking.set(false);
+    }
   }
 
   /** `finishedAt` in milliseconds; an unreadable one falls back to the id, which is the same moment. */

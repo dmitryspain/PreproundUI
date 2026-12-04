@@ -12,8 +12,13 @@
   margin-bottom: var(--sp-2);
 }
 
-.back {
-  min-height: 52px;
+.actions {
+  display: grid;
+  gap: var(--sp-2);
+
+  .btn {
+    min-height: 52px;
+  }
 }
 
 .pair {

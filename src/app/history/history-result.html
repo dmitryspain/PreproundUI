@@ -5,7 +5,25 @@
 
 @if (view(); as view) {
   <app-result-view [result]="view">
-    <a class="btn btn-wrap back" routerLink="/history">{{ 'history.back' | t }}</a>
+    <div class="actions">
+      @if (retake()) {
+        @if (retakeError(); as message) {
+          <p class="callout error" role="alert">{{ message }}</p>
+        }
+        <button
+          type="button"
+          class="btn btn-primary btn-wrap"
+          [disabled]="retaking()"
+          (click)="retakeTest()"
+        >
+          {{ 'result.retry' | t }}
+        </button>
+        <a class="btn btn-wrap" routerLink="/setup" [state]="newSetupState()">{{
+          'result.newSetup' | t
+        }}</a>
+      }
+      <a class="btn btn-wrap" routerLink="/history">{{ 'history.back' | t }}</a>
+    </div>
     @if (reviewFailure(); as message) {
       <p class="callout error" role="alert">{{ message }}</p>
       <button type="button" class="btn btn-primary" (click)="retryReview()">
