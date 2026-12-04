@@ -135,6 +135,9 @@ export const en: Record<MessageKey, Message> = {
   'history.clearCancel': 'Cancel',
   'history.slow': 'The server is waking up after being idle, which can take up to a minute.',
   'history.retry': 'Try again',
+  'history.retakeUnavailable':
+    "There aren't enough questions for these settings now. Change them on the setup page.",
+  'history.review.unavailable': "This entry can't be reviewed: it is damaged.",
   'history.review.updated':
     'The question was updated after this test; the marks follow the new version.',
   'history.review.missing': {

@@ -18,14 +18,22 @@ import { ApiService, errorText } from '../core/api.service';
 import { AuthStore } from '../core/auth.store';
 import { CatalogService } from '../core/catalog.service';
 import { SLOW_CATALOG_HINT_MS } from '../core/config';
-import { isActive, maxFor, refit } from '../core/distribution';
+import { MAX_QUESTIONS, isActive, maxFor, refit } from '../core/distribution';
 import { formatDateTime } from '../core/format';
 import { grade } from '../core/grading';
 import { HistoryStore } from '../core/history.store';
 import { I18n } from '../core/i18n/i18n.service';
 import { TPipe, TpPipe } from '../core/i18n/pipes';
 import { type MessageKey, translate } from '../core/i18n/translate';
-import { Field, HistoryEntry, HistorySetup, ReviewQuestion, TestSetup } from '../core/models';
+import {
+  ApiError,
+  Field,
+  HistoryAnswer,
+  HistoryEntry,
+  HistorySetup,
+  ReviewQuestion,
+  TestSetup,
+} from '../core/models';
 import { TestSessionService } from '../core/test-session.service';
 import { ResultView, ResultViewModel, ReviewItemView } from '../result/result-view';
 import { SetupState } from '../setup/setup';
@@ -65,14 +73,33 @@ export function retakeSetup(setup: TestSetup, field: Field): TestSetup | null {
   return refit({ ...setup, levelIds, topics: kept }, field);
 }
 
+/**
+ * The first answer to each question, in the order of the test. A sound entry has each question once; a damaged
+ * one may repeat it, and a repeat is neither asked for again nor reviewed twice.
+ */
+export function firstAnswers(answers: readonly HistoryAnswer[]): HistoryAnswer[] {
+  const seen = new Set<string>();
+  return answers.filter((answer) => {
+    if (seen.has(answer.questionId)) {
+      return false;
+    }
+    seen.add(answer.questionId);
+    return true;
+  });
+}
+
 /** What "try again" starts: the settings and the catalog field, or the message to show instead. */
 type Retake = { setup: TestSetup; field: Field } | MessageKey;
 
-/** How the questions of the review load: the cold start hint while waiting, then the questions or the error. */
+/**
+ * How the questions of the review load: the cold start hint while waiting, then the questions or the error.
+ * `unavailable`: the entry is damaged, so no request (again) can review it.
+ */
 type ReviewLoad =
   | { kind: 'slow' }
   | { kind: 'loaded'; questions: ReviewQuestion[] }
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string }
+  | { kind: 'unavailable' };
 
 /**
  * `/history/:id`: a finished test from the history (spec 3.5). The route opens only for a kept entry.
@@ -169,6 +196,7 @@ export class HistoryResult {
     const load = this.reviewLoad();
     return load?.kind === 'failed' ? load.message : null;
   });
+  protected readonly reviewUnavailable = computed(() => this.reviewLoad()?.kind === 'unavailable');
   protected readonly reviewLoading = computed(() => {
     const kind = this.reviewLoad()?.kind;
     return kind === undefined || kind === 'slow';
@@ -193,7 +221,12 @@ export class HistoryResult {
     const finishedAt = this.finishedAtMs(entry);
 
     const items: ReviewItemView[] = [];
+    // A repeat of a question is left out; the first answer keeps its number in the test.
+    const answers = new Set(firstAnswers(entry.answers));
     entry.answers.forEach((answer, index) => {
+      if (!answers.has(answer)) {
+        return;
+      }
       const question = questions.get(answer.questionId);
       if (!question) {
         return;
@@ -211,7 +244,7 @@ export class HistoryResult {
         updated: Date.parse(question.updatedAt) > finishedAt,
       });
     });
-    return { items, missing: entry.answers.length - items.length };
+    return { items, missing: answers.size - items.length };
   });
 
   /** How many questions of the test the catalog no longer has; 0 until the review loads. */
@@ -263,7 +296,8 @@ export class HistoryResult {
       return 'errors.catalogChanged';
     }
     const setup = retakeSetup(historySetupAsTest(entry.setup), field);
-    return setup ? { setup, field } : 'result.retryLanguage';
+    // Not about the language: the catalog lost topics or questions of the entry since the test.
+    return setup ? { setup, field } : 'history.retakeUnavailable';
   });
 
   /** "Нові налаштування": the settings of the entry as saved; `Setup` fits them to the catalog itself. */
@@ -277,6 +311,15 @@ export class HistoryResult {
    * in the catalog on screen; otherwise, and for an entry made before the stack was kept, none.
    */
   protected readonly newSetupQuery = computed((): { stack: string } | null => {
+    const stackId = this.stackId();
+    return stackId ? { stack: stackId } : null;
+  });
+
+  /**
+   * The stack of the entry while the field of the entry still has it in the catalog on screen; `null` otherwise
+   * and for an entry made before the stack was kept. "Нові налаштування" and "try again" both take it.
+   */
+  private readonly stackId = computed((): string | null => {
     const stackId = this.entry()?.setup.stackId;
     if (!stackId) {
       return null;
@@ -287,7 +330,7 @@ export class HistoryResult {
     const known = field?.directions.some((direction) =>
       direction.stacks.some((stack) => stack.id === stackId),
     );
-    return known ? { stack: stackId } : null;
+    return known ? stackId : null;
   });
 
   protected readonly retaking = signal(false);
@@ -327,7 +370,8 @@ export class HistoryResult {
 
     this.retaking.set(true);
     try {
-      await this.sessions.start(retake.setup, retake.field, null);
+      // As `/result` does, so the new entry keeps the stack.
+      await this.sessions.start(retake.setup, retake.field, this.stackId());
       await this.router.navigate(['/test']);
     } catch (error) {
       this.retakeError.set(errorText(error));
@@ -342,14 +386,26 @@ export class HistoryResult {
     return Number.isNaN(finishedAt) ? entry.id : finishedAt;
   }
 
-  /** `GET /api/questions` for every question of the entry, with the cold start hint (ADR 005). */
+  /**
+   * `GET /api/questions` for every question of the entry, each once, with the cold start hint (ADR 005).
+   * More questions than a test has, or a `400` (the API rejects the ids), mean a damaged entry: asking again
+   * would not help, unlike a server or network failure.
+   */
   private loadQuestions(entry: HistoryEntry): Observable<ReviewLoad> {
+    const ids = firstAnswers(entry.answers).map((answer) => answer.questionId);
+    if (ids.length > MAX_QUESTIONS) {
+      return of({ kind: 'unavailable' });
+    }
     return merge(
       timer(SLOW_CATALOG_HINT_MS).pipe(map((): ReviewLoad => ({ kind: 'slow' }))),
-      this.api.getQuestions(entry.answers.map((answer) => answer.questionId)).pipe(
+      this.api.getQuestions(ids).pipe(
         map((questions): ReviewLoad => ({ kind: 'loaded', questions })),
         catchError((error: unknown) =>
-          of<ReviewLoad>({ kind: 'failed', message: errorText(error) }),
+          of<ReviewLoad>(
+            error instanceof ApiError && error.status === 400
+              ? { kind: 'unavailable' }
+              : { kind: 'failed', message: errorText(error) },
+          ),
         ),
       ),
     ).pipe(takeWhile((load) => load.kind === 'slow', true));

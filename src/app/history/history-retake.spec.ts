@@ -308,6 +308,31 @@ describe('"Пройти ще раз" and "Нові налаштування" on 
       expect(root().querySelector<HTMLInputElement>('input.number')!.value).toBe('10');
     });
 
+    for (const signedIn of [false, true]) {
+      const who = signedIn ? 'signed in' : 'signed out';
+      for (const [stored, expected] of [
+        ['st', 'st'],
+        ['gone', null],
+        [undefined, null],
+      ] as const) {
+        it(`${who}: «Пройти ще раз» for an entry with stackId ${stored} → start with stackId ${expected}`, async () => {
+          const withStack: HistoryEntry = { ...entry(), setup: { ...entry().setup, stackId: stored } };
+          if (signedIn) {
+            storage.values.set(AUTH_KEY, session);
+            storage.values.delete(HISTORY_KEY);
+            api.entry = () => of(withStack);
+          } else {
+            storage.values.set(HISTORY_KEY, [withStack]);
+          }
+          await open();
+
+          await click(retryButton()!);
+
+          expect(starts.map((s) => s.stackId)).toEqual([expected]);
+        });
+      }
+    }
+
     it('a stack gone from the catalog → «Нові налаштування» is /setup without query', async () => {
       storage.values.set(HISTORY_KEY, [{ ...entry(), setup: { ...entry().setup, stackId: 'gone' } }]);
       await open();
@@ -359,8 +384,9 @@ describe('"Пройти ще раз" and "Нові налаштування" on 
     await click(retryButton()!);
 
     expect(starts).toEqual([]);
+    // PRP-070: not about the language, so not `result.retryLanguage`.
     expect(root().querySelector('[role=alert]')?.textContent?.trim()).toBe(
-      'Цією мовою недостатньо питань для цих налаштувань. Змініть їх на сторінці налаштування.',
+      'Для цих налаштувань зараз недостатньо питань. Змініть їх на сторінці налаштування.',
     );
   });
 

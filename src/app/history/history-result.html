@@ -28,7 +28,9 @@
       }
       <a class="btn btn-wrap" routerLink="/history">{{ 'history.back' | t }}</a>
     </div>
-    @if (reviewFailure(); as message) {
+    @if (reviewUnavailable()) {
+      <p class="callout warn">{{ 'history.review.unavailable' | t }}</p>
+    } @else if (reviewFailure(); as message) {
       <p class="callout error" role="alert">{{ message }}</p>
       <button type="button" class="btn btn-primary" (click)="retryReview()">
         {{ 'history.retry' | t }}

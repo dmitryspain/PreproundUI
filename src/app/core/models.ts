@@ -3,10 +3,14 @@ export type ApiStatus = 'available' | 'unavailable';
 
 /** A failed API call; `message` is already the text to show to the user. */
 export class ApiError extends Error {
-  /** `unauthorized`: the API answered `401`, so the session on this device is gone (spec 5). */
+  /**
+   * `unauthorized`: the API answered `401`, so the session on this device is gone (spec 5).
+   * `status`: the HTTP status of the answer; 0 without one (network, a body that does not match the contract).
+   */
   constructor(
     message: string,
     readonly unauthorized = false,
+    readonly status = 0,
   ) {
     super(message);
     this.name = 'ApiError';

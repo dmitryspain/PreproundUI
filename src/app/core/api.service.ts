@@ -364,7 +364,11 @@ function toApiError(
   keyOf: (status: number, code: string | null) => MessageKey = apiErrorKey,
 ): ApiError {
   if (error instanceof HttpErrorResponse) {
-    return new ApiError(translate(keyOf(error.status, codeOf(error.error))), error.status === 401);
+    return new ApiError(
+      translate(keyOf(error.status, codeOf(error.error))),
+      error.status === 401,
+      error.status,
+    );
   }
   // A body that does not match the contract.
   return new ApiError(translate('errors.server'));
