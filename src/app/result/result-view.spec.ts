@@ -7,6 +7,7 @@ import {
   STRONG_FROM_PERCENT,
   TopicBand,
   WEAK_BELOW_PERCENT,
+  sourceLinks,
   topicBand,
 } from './result-view';
 import { BROWSER_LANGUAGES } from '../core/i18n/languages';
@@ -233,6 +234,131 @@ describe('ResultView', () => {
       ['Середня', 'mid', '67%'],
       ['Сильна', 'high', '100%'],
     ]);
+  });
+
+  it('"Детальніше" under the explanation shows only https:// sources as links to a new tab, labelled by the host', async () => {
+    const root = await render(
+      model({
+        review: [
+          item(
+            question('q1', {
+              sources: [
+                'https://learn.microsoft.com/en-us/dotnet/x',
+                'http://a.com',
+                'javascript:alert(1)',
+              ],
+            }),
+            [0],
+            true,
+          ),
+          item(question('q2', { sources: [] }), [0], true),
+        ],
+      }),
+    );
+    const [withSources, without] = [...root.querySelectorAll('.review')];
+
+    const links = [...withSources.querySelectorAll('a')];
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('https://learn.microsoft.com/en-us/dotnet/x');
+    expect(links[0].getAttribute('target')).toBe('_blank');
+    expect(links[0].getAttribute('rel')?.split(/\s+/)).toEqual(
+      expect.arrayContaining(['noopener', 'noreferrer']),
+    );
+    expect(links[0].textContent?.trim()).toBe('learn.microsoft.com');
+    expect(withSources.querySelector('.sources-title')?.textContent?.trim()).toBe('Детальніше');
+    // The block follows the explanation.
+    expect(withSources.querySelector('.explanation + .sources')).not.toBeNull();
+
+    expect(without.querySelector('.sources')).toBeNull();
+    expect(without.querySelector('a')).toBeNull();
+    expect(without.textContent).not.toContain('Детальніше');
+  });
+
+  it('no block when every source is dropped (http, javascript:, broken https)', async () => {
+    const root = await render(
+      model({
+        review: [
+          item(
+            question('q1', { sources: ['http://a.com', 'javascript:alert(1)', 'https://', ' https://x.com'] }),
+            [0],
+            true,
+          ),
+        ],
+      }),
+    );
+    expect(root.querySelector('.review .sources')).toBeNull();
+    expect(root.querySelector('.review a')).toBeNull();
+  });
+
+  it('a source with markup is text in the link, not HTML', async () => {
+    const root = await render(
+      model({
+        review: [item(question('q1', { sources: ['https://x.com/<b>y</b>'] }), [0], true)],
+      }),
+    );
+    const link = root.querySelector('.review .sources a')!;
+    expect(link.children).toHaveLength(0);
+    expect(link.textContent?.trim()).toBe('x.com');
+  });
+});
+
+describe('ResultView in English', () => {
+  it('titles the sources block "Learn more"', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: BROWSER_LANGUAGES, useValue: ['en'] }],
+    });
+    const fixture = TestBed.createComponent(ResultView);
+    fixture.componentRef.setInput(
+      'result',
+      model({
+        review: [item(question('q1', { sources: ['https://learn.microsoft.com/x'] }), [0], true)],
+      }),
+    );
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('.review .sources-title')?.textContent?.trim()).toBe('Learn more');
+    expect(root.querySelector('.review .sources a')?.textContent?.trim()).toBe('learn.microsoft.com');
+  });
+});
+
+describe('sourceLinks', () => {
+  it('keeps https:// URLs with a host, strips a leading www. from the label, drops the rest', () => {
+    expect(
+      sourceLinks([
+        'https://www.postgresql.org/docs/18/sql-select.html',
+        'https://WWW.Example.com/A',
+        'https://wwwexample.com/',
+        'https://sub.www.example.com/',
+        'HTTPS://upper.com/',
+        'http://plain.com/',
+        'ftp://x.com/',
+        'https://',
+        'https://exa mple.com/',
+        '',
+        42,
+        null,
+        undefined,
+        { href: 'https://obj.com' },
+      ]),
+    ).toEqual([
+      { href: 'https://www.postgresql.org/docs/18/sql-select.html', host: 'postgresql.org' },
+      { href: 'https://WWW.Example.com/A', host: 'example.com' },
+      { href: 'https://wwwexample.com/', host: 'wwwexample.com' },
+      { href: 'https://sub.www.example.com/', host: 'sub.www.example.com' },
+    ]);
+  });
+
+  it('shows a repeated URL once and keeps the source order', () => {
+    expect(
+      sourceLinks(['https://b.com/1', 'https://a.com/2', 'https://b.com/1', 'https://b.com/3']).map(
+        (link) => link.href,
+      ),
+    ).toEqual(['https://b.com/1', 'https://a.com/2', 'https://b.com/3']);
+  });
+
+  it('returns nothing for no sources', () => {
+    expect(sourceLinks([])).toEqual([]);
   });
 });
 

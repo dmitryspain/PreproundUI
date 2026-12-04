@@ -118,6 +118,7 @@ export const uk = {
   'result.onlyMistakes': 'Лише помилки ({n})',
   'result.questionMeta': 'Питання {number} · {topic} · {level}',
   'result.noMistakes': 'Помилок немає.',
+  'result.sources': 'Детальніше',
   'result.saveFailed': 'Не вдалося зберегти результат на пристрої.',
 
   /* ---- history (/history, /history/:id) ---- */

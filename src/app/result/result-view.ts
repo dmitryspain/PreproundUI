@@ -29,6 +29,36 @@ export interface TopicResultView {
   total: number;
 }
 
+/** A documentation link under the explanation; the text is the site's host. */
+export interface SourceLinkView {
+  href: string;
+  host: string;
+}
+
+/**
+ * Links of the "Learn more" block (spec 3.4): only `https://` strings that parse as a URL, labelled by the host
+ * without `www.`. The API maps `sources` without checking the items, so anything else is dropped here.
+ */
+export function sourceLinks(sources: readonly unknown[]): SourceLinkView[] {
+  const links: SourceLinkView[] = [];
+  for (const source of sources) {
+    if (typeof source !== 'string' || !source.startsWith('https://')) {
+      continue;
+    }
+    let host: string;
+    try {
+      host = new URL(source).hostname;
+    } catch {
+      continue;
+    }
+    if (host === '' || links.some((link) => link.href === source)) {
+      continue;
+    }
+    links.push({ href: source, host: host.replace(/^www\./, '') });
+  }
+  return links;
+}
+
 /** A question of the review with the user's answer. */
 export interface ReviewItemView {
   question: Question;
@@ -75,6 +105,7 @@ export class ResultView {
       item,
       number: index + 1,
       selected: new Set(item.selectedKeys),
+      links: sourceLinks(item.question.sources ?? []),
     })),
   );
   /** A wrong answer and no answer are both mistakes: both count as wrong (spec 3.3). */

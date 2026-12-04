@@ -114,6 +114,7 @@ export const en: Record<MessageKey, Message> = {
   'result.onlyMistakes': 'Only mistakes ({n})',
   'result.questionMeta': 'Question {number} · {topic} · {level}',
   'result.noMistakes': 'No mistakes.',
+  'result.sources': 'Learn more',
   'result.saveFailed': 'Could not save the result on this device.',
 
   /* ---- history (/history, /history/:id) ---- */

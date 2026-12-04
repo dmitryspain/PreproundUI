@@ -109,6 +109,18 @@
         </ul>
 
         <p class="explanation content-text" [innerHTML]="question.explanation | contentText"></p>
+        @if (entry.links.length > 0) {
+          <div class="sources">
+            <p class="sources-title eyebrow">{{ 'result.sources' | t }}</p>
+            <ul class="sources-list">
+              @for (link of entry.links; track link.href) {
+                <li>
+                  <a [href]="link.href" target="_blank" rel="noopener noreferrer">{{ link.host }}</a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
       </article>
     } @empty {
       @if (onlyMistakes()) {
