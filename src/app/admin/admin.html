@@ -1,0 +1,250 @@
+<header class="page-head">
+  <p class="eyebrow">{{ 'admin.eyebrow' | t }}</p>
+  <h1 class="page-title">{{ 'admin.title' | t }}</h1>
+</header>
+
+<div class="tabs" role="group" [attr.aria-label]="'admin.tabs' | t">
+  @for (candidate of statuses; track candidate) {
+    <button
+      type="button"
+      class="chip"
+      [attr.aria-pressed]="candidate === status()"
+      (click)="select(candidate)"
+    >
+      {{ statusKey(candidate) | t }}
+    </button>
+  }
+  <button type="button" class="btn btn-ghost reload" (click)="select(status())">
+    {{ 'admin.reload' | t }}
+  </button>
+</div>
+
+@if (notice(); as message) {
+  <p class="callout warn" role="status">{{ message }}</p>
+}
+
+<!-- A suggested text as plain text: backticks become <code>, nothing else is markup. -->
+<ng-template #rich let-text>
+  @for (part of parts(text); track $index) {
+    @if (part.code) {
+      <code>{{ part.text }}</code>
+    } @else {
+      <span>{{ part.text }}</span>
+    }
+  }
+</ng-template>
+
+@let state = list();
+@if (state.kind === 'loading') {
+  <p class="muted">{{ 'common.loading' | t }}</p>
+} @else if (state.kind === 'failed') {
+  <p class="callout error" role="alert">{{ state.message }}</p>
+} @else {
+  @for (suggestion of state.suggestions; track suggestion.id) {
+    <article class="card suggestion" [attr.aria-busy]="busyId() === suggestion.id">
+      <dl class="facts">
+        <div>
+          <dt>{{ 'admin.topic' | t }}</dt>
+          <dd>{{ topicTitle(suggestion.topicId) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.level' | t }}</dt>
+          <dd>{{ levelTitle(suggestion.levelId) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.language' | t }}</dt>
+          <dd>{{ languageTitle(suggestion.language) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.createdAt' | t }}</dt>
+          <dd>{{ date(suggestion.createdAt) }}</dd>
+        </div>
+      </dl>
+
+      <p class="text content-text">
+        <ng-container *ngTemplateOutlet="rich; context: { $implicit: suggestion.text }" />
+      </p>
+      @if (suggestion.code; as code) {
+        <pre class="code"><code>{{ code }}</code></pre>
+      }
+
+      <ul class="answers locked">
+        @for (option of suggestion.options; track $index) {
+          <li class="answer" [class.correct]="option.isCorrect">
+            <span class="option-text content-text">
+              <ng-container *ngTemplateOutlet="rich; context: { $implicit: option.text }" />
+            </span>
+            @if (option.isCorrect) {
+              <span class="tag pill pos">{{ 'admin.correct' | t }}</span>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (suggestion.explanation; as explanation) {
+        <div class="block">
+          <p class="label">{{ 'admin.explanation' | t }}</p>
+          <p class="content-text">
+            <ng-container *ngTemplateOutlet="rich; context: { $implicit: explanation }" />
+          </p>
+        </div>
+      }
+
+      @if (suggestion.sourceUrl; as sourceUrl) {
+        <div class="block">
+          <p class="label">{{ 'admin.source' | t }}</p>
+          @if (safeUrl(sourceUrl); as href) {
+            <a class="source" [href]="href" target="_blank" rel="noopener noreferrer"
+              >{{ sourceUrl }} <span class="sr-only">{{ 'common.opensInNewTab' | t }}</span></a
+            >
+          } @else {
+            <p class="source">{{ sourceUrl }}</p>
+          }
+        </div>
+      }
+
+      @if (suggestion.rejectReason; as reason) {
+        <p class="muted small">
+          {{ 'admin.rejectedFor' | t: { reason: (reasonKey(reason) | t) } }}
+        </p>
+      }
+      @if (suggestion.reviewNote; as note) {
+        <p class="muted small content-text">{{ 'admin.reviewNote' | t: { note: note } }}</p>
+      }
+      @if (suggestion.publishedQuestionId; as questionId) {
+        <p class="muted small">{{ 'admin.publishedAs' | t: { id: questionId } }}</p>
+      }
+
+      @if (suggestion.mailPending !== null) {
+        <div class="mail">
+          <span class="pill warn">{{ 'admin.mailPending' | t }}</span>
+          <button
+            type="button"
+            class="btn notify"
+            [disabled]="busyId() !== null"
+            (click)="notify(suggestion)"
+          >
+            {{ 'admin.notify' | t }}
+          </button>
+        </div>
+      }
+
+      @if (isOpen(suggestion.id, 'reject')) {
+        <form
+          class="action-form reject-form"
+          (submit)="$event.preventDefault(); reject(suggestion)"
+        >
+          <label class="field">
+            <span class="label">{{ 'admin.reason' | t }}</span>
+            <select #reasonSelect class="input" (change)="setReason(reasonSelect.value)">
+              <option value="" [selected]="reason() === ''">
+                {{ 'admin.reasonPlaceholder' | t }}
+              </option>
+              @for (candidate of reasons; track candidate) {
+                <option [value]="candidate" [selected]="candidate === reason()">
+                  {{ reasonKey(candidate) | t }}
+                </option>
+              }
+            </select>
+            @if (tried() && reasonProblem()) {
+              <span class="hint">{{ 'admin.hint.reason' | t }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="label"
+              >{{ 'admin.note' | t }}
+              <span class="optional">{{ 'suggest.optional' | t }}</span></span
+            >
+            <textarea
+              #noteInput
+              class="input area"
+              rows="3"
+              [class.invalid]="noteProblem()"
+              [value]="note()"
+              (input)="note.set(noteInput.value)"
+            ></textarea>
+            <span class="meta">
+              @if (noteProblem()) {
+                <span class="hint">{{ 'admin.hint.note' | t: { max: noteMax } }}</span>
+              }
+              <span class="counter" [class.over]="noteProblem()"
+                >{{ noteLength() }} / {{ noteMax }}</span
+              >
+            </span>
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" [disabled]="busyId() !== null">
+              {{ 'admin.reject' | t }}
+            </button>
+            <button type="button" class="btn" (click)="closeForm()">
+              {{ 'admin.cancel' | t }}
+            </button>
+          </div>
+        </form>
+      } @else if (isOpen(suggestion.id, 'publish')) {
+        <form
+          class="action-form publish-form"
+          (submit)="$event.preventDefault(); publish(suggestion)"
+        >
+          <label class="field">
+            <span class="label">{{ 'admin.questionId' | t }}</span>
+            <input
+              #questionIdInput
+              class="input"
+              type="text"
+              spellcheck="false"
+              autocapitalize="off"
+              [value]="questionId()"
+              (input)="questionId.set(questionIdInput.value)"
+            />
+            <span class="muted small">{{ 'admin.questionIdHelp' | t }}</span>
+            @if (tried() && questionIdProblem()) {
+              <span class="hint">{{ 'admin.hint.questionId' | t }}</span>
+            }
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" [disabled]="busyId() !== null">
+              {{ 'admin.publish' | t }}
+            </button>
+            <button type="button" class="btn" (click)="closeForm()">
+              {{ 'admin.cancel' | t }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          @if (suggestion.status === 'pending') {
+            <button
+              type="button"
+              class="btn btn-primary approve"
+              [disabled]="busyId() !== null"
+              (click)="approve(suggestion)"
+            >
+              {{ 'admin.approve' | t }}
+            </button>
+          }
+          @if (suggestion.status === 'approved') {
+            <button
+              type="button"
+              class="btn btn-primary publish"
+              (click)="openForm(suggestion.id, 'publish')"
+            >
+              {{ 'admin.publish' | t }}
+            </button>
+          }
+          @if (suggestion.status === 'pending' || suggestion.status === 'approved') {
+            <button type="button" class="btn reject" (click)="openForm(suggestion.id, 'reject')">
+              {{ 'admin.reject' | t }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (error(suggestion.id); as message) {
+        <p class="callout error" role="alert">{{ message }}</p>
+      }
+    </article>
+  } @empty {
+    <p class="card muted">{{ 'admin.empty' | t }}</p>
+  }
+}

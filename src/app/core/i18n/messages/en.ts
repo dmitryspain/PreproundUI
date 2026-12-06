@@ -13,6 +13,7 @@ export const en: Record<MessageKey, Message> = {
   'nav.account': 'Account',
   'nav.manageAccount': 'Manage account',
   'nav.suggest': 'Suggest a question',
+  'nav.admin': 'Moderation',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -213,7 +214,8 @@ export const en: Record<MessageKey, Message> = {
   'suggest.code': 'Code',
   'suggest.optional': '(optional)',
   'suggest.optionsStep.title': 'Answer options',
-  'suggest.optionsStep.sub': 'Exactly four different options. Mark one to three of them as correct.',
+  'suggest.optionsStep.sub':
+    'Exactly four different options. Mark one to three of them as correct.',
   'suggest.option': 'Option {number}',
   'suggest.correct': 'Correct',
   'suggest.extraStep.title': 'Explanation and source',
@@ -233,12 +235,14 @@ export const en: Record<MessageKey, Message> = {
   'suggest.hint.optionsDistinct': 'The options must differ.',
   'suggest.hint.correct': 'Mark {min} to {max} options as correct.',
   'suggest.hint.explanation': 'At most {max} characters.',
-  'suggest.hint.sourceUrl': 'The address must start with https:// and be at most {max} characters long.',
+  'suggest.hint.sourceUrl':
+    'The address must start with https:// and be at most {max} characters long.',
   'suggest.hint.consent': 'Tick the consent box.',
   'suggest.hint.incomplete':
     'To send, fill in the required fields, mark the correct options and tick the consent box.',
   'suggest.sent.title': 'Thank you!',
-  'suggest.sent.text': 'Your question is under review. Once it is reviewed, we will write to {email}',
+  'suggest.sent.text':
+    'Your question is under review. Once it is reviewed, we will write to {email}',
   'suggest.sent.another': 'Suggest another one',
   'suggest.error.credential': 'Google did not confirm your email. Confirm it again and send.',
   'suggest.error.identityMismatch':
@@ -247,7 +251,8 @@ export const en: Record<MessageKey, Message> = {
     'Google has not verified the address of this account, so we could not write to you.',
   'suggest.error.consent': 'Tick the consent box.',
   'suggest.error.language': 'Suggestions in this language are not accepted yet.',
-  'suggest.error.topic': 'This topic is no longer in the catalog. Reload the page and choose another one.',
+  'suggest.error.topic':
+    'This topic is no longer in the catalog. Reload the page and choose another one.',
   'suggest.error.level': 'This level does not exist for the chosen topic. Reload the page.',
   'suggest.error.text': 'The question text must be 10 to 600 characters long.',
   'suggest.error.code': 'The code must be at most 2000 characters long.',
@@ -259,6 +264,56 @@ export const en: Record<MessageKey, Message> = {
     'Several of your questions are still under review. Suggest a new one once we have answered them.',
   'suggest.error.queueFull': 'Too many questions are under review right now. Try again later.',
   'suggest.error.tooLarge': 'The suggestion is too large. Shorten the text.',
+
+  /* ---- moderation (/admin) ---- */
+  'admin.eyebrow': 'Suggested questions',
+  'admin.title': 'Moderation',
+  'admin.tabs': 'Suggestion status',
+  'admin.status.pending': 'Pending',
+  'admin.status.approved': 'Approved',
+  'admin.status.rejected': 'Rejected',
+  'admin.status.published': 'Published',
+  'admin.reload': 'Reload',
+  'admin.empty': 'Nothing here yet.',
+  'admin.topic': 'Topic',
+  'admin.level': 'Level',
+  'admin.language': 'Language',
+  'admin.createdAt': 'Sent',
+  'admin.correct': 'Correct',
+  'admin.explanation': 'Explanation',
+  'admin.source': 'Source',
+  'admin.rejectedFor': 'Rejected as: {reason}',
+  'admin.reviewNote': 'Note: {note}',
+  'admin.publishedAs': 'Question in the catalog: {id}',
+  'admin.mailPending': 'Letter not sent',
+  'admin.notify': 'Send again',
+  'admin.approve': 'Approve',
+  'admin.reject': 'Reject',
+  'admin.publish': 'Publish',
+  'admin.cancel': 'Cancel',
+  'admin.reason': 'Reason',
+  'admin.reasonPlaceholder': 'Choose a reason',
+  'admin.reason.duplicate': 'Duplicate',
+  'admin.reason.incorrect': 'Incorrect',
+  'admin.reason.unclear': 'Unclear',
+  'admin.reason.off-topic': 'Off topic',
+  'admin.reason.other': 'Other',
+  'admin.note': 'Note for the author',
+  'admin.questionId': 'Question id in the catalog',
+  'admin.questionIdHelp': 'Only a question already imported into the catalog can be published.',
+  'admin.hint.reason': 'Choose a reason.',
+  'admin.hint.note': 'At most {max} characters.',
+  'admin.hint.questionId': 'Enter the question id.',
+  'admin.mailNotSent':
+    'The status changed, but the letter was not sent. Send it again from the “{status}” tab.',
+  'admin.mailStillNotSent': 'The letter was not sent again. Try later.',
+  'admin.error.forbidden': 'This account can no longer moderate.',
+  'admin.error.notFound': 'This suggestion no longer exists. Reload the list.',
+  'admin.error.invalidTransition':
+    'The status of the suggestion has already changed. Reload the list.',
+  'admin.error.questionNotPublished':
+    'There is no active question with this id in the catalog. Import it first.',
+  'admin.error.nothingToNotify': 'The letter is already sent.',
 
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Your data',

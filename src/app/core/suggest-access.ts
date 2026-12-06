@@ -5,6 +5,7 @@ import { GOOGLE_CLIENT_ID, SUGGESTIONS_ENABLED } from './config';
 /**
  * Who sees the suggestion form and its links (spec 3.9): a build with sign-in, and either the form is open to
  * everyone or the signed-in user is an admin, so the owner can try it in production before it opens.
+ * Also who sees moderation (spec 3.10): an admin only, whether the form is open or not.
  */
 @Injectable({ providedIn: 'root' })
 export class SuggestAccess {
@@ -16,10 +17,13 @@ export class SuggestAccess {
 
   readonly available = computed(() => this.signInOn && (this.enabled || this.auth.isAdmin()));
 
+  /** The signed-in user moderates suggestions: the "Moderation" link and `/admin` (spec 3.10). */
+  readonly admin = computed(() => this.signInOn && this.auth.isAdmin());
+
   constructor() {
-    // Only while the form is closed to people does it matter who the user is; then the server is asked once
-    // per account, after a reload too.
-    if (this.signInOn && !this.enabled) {
+    // Who the user is decides the moderation link, and while the form is closed to people the form too;
+    // the server is asked once per account, after a reload too.
+    if (this.signInOn) {
       effect(() => {
         const sub = this.auth.user()?.sub;
         if (sub !== undefined) {
@@ -42,6 +46,19 @@ export class SuggestAccess {
       await this.ask(sub);
     }
     return this.available();
+  }
+
+  /** For the route guard of `/admin`: waits for the server, which alone knows the admin. */
+  async adminAllowed(): Promise<boolean> {
+    if (!this.signInOn) {
+      return false;
+    }
+    const sub = this.auth.user()?.sub;
+    if (sub === undefined) {
+      return false;
+    }
+    await this.ask(sub);
+    return this.admin();
   }
 
   private ask(sub: string): Promise<void> {

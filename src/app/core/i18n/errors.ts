@@ -85,3 +85,28 @@ export function suggestionRefusalKey(status: number, code: string | null): Messa
   }
   return status === 413 ? 'suggest.error.tooLarge' : null;
 }
+
+/** `400` of the moderation actions (spec 5.9) that the page itself cannot prevent. */
+const MODERATION_ERRORS: Readonly<Record<string, MessageKey>> = {
+  'Suggestions.InvalidTransition': 'admin.error.invalidTransition',
+  'Suggestions.QuestionNotPublished': 'admin.error.questionNotPublished',
+  'Suggestions.NothingToNotify': 'admin.error.nothingToNotify',
+};
+
+/**
+ * The text of a failed moderation request (spec 5.9): `403` (no longer an admin), `404` (with or without
+ * `Suggestions.NotFound`) and the refusals above. `null` for any other failure, which keeps the wording of
+ * {@link accountErrorKey} (`429`, `5xx`, no answer).
+ */
+export function moderationErrorKey(status: number, code: string | null): MessageKey | null {
+  if (status === 403) {
+    return 'admin.error.forbidden';
+  }
+  if (status === 404) {
+    return 'admin.error.notFound';
+  }
+  if (status === 400 && code !== null && Object.hasOwn(MODERATION_ERRORS, code)) {
+    return MODERATION_ERRORS[code];
+  }
+  return null;
+}

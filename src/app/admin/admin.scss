@@ -1,0 +1,155 @@
+// The reading column inside the wide shell, as on /suggest.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.page-head {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-2);
+}
+
+// Phone first: the tabs wrap instead of scrolling the page sideways.
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.reload {
+  margin-left: auto;
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  // People type anything: a long word or address wraps instead of widening the page on a phone.
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+
+  div {
+    min-width: 0;
+  }
+
+  dt {
+    color: var(--ink-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.text {
+  margin: 0;
+  font-weight: 600;
+}
+
+.option-text {
+  min-width: 0;
+}
+
+.block {
+  display: grid;
+  gap: 4px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.label {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.optional {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.source {
+  margin: 0;
+  word-break: break-all;
+}
+
+.small {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.action-form {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+select.input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.area {
+  height: auto;
+  min-height: 72px;
+  padding-block: 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.counter {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+
+  &.over {
+    color: var(--neg);
+  }
+}
+
+.hint {
+  color: var(--neg);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

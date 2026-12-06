@@ -70,6 +70,14 @@ const suggestAvailable: CanActivateFn = () => {
     .then((allowed) => allowed || router.createUrlTree(['/']));
 };
 
+/** Moderation is for an admin only (spec 3.10); anyone else, signed in or not, goes home. */
+const adminOnly: CanActivateFn = () => {
+  const router = inject(Router);
+  return inject(SuggestAccess)
+    .adminAllowed()
+    .then((allowed) => allowed || router.createUrlTree(['/']));
+};
+
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'setup', component: Setup },
@@ -84,6 +92,11 @@ export const routes: Routes = [
     path: 'suggest',
     loadComponent: () => import('./suggest/suggest').then((module) => module.Suggest),
     canActivate: [suggestAvailable],
+  },
+  {
+    path: 'admin',
+    loadComponent: () => import('./admin/admin').then((module) => module.Admin),
+    canActivate: [adminOnly],
   },
   { path: '**', redirectTo: '' },
 ];

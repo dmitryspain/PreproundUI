@@ -15,6 +15,7 @@ describe('AccountMenu', () => {
   const user = signal<AccountUser | null>(null);
   const offered = signal(false);
   const suggestAvailable = signal(true);
+  const suggestAdmin = signal(false);
   let rendered: GoogleButtonOptions[];
   let pending: unknown[];
   let signIns: string[];
@@ -26,6 +27,7 @@ describe('AccountMenu', () => {
     user.set(null);
     offered.set(false);
     suggestAvailable.set(true);
+    suggestAdmin.set(false);
     rendered = [];
     pending = [];
     signIns = [];
@@ -43,7 +45,7 @@ describe('AccountMenu', () => {
         { provide: GOOGLE_CLIENT_ID, useValue: clientId },
         { provide: OutboxStore, useValue: { list: () => pending } },
         { provide: DeviceTransferService, useValue: { offered } },
-        { provide: SuggestAccess, useValue: { available: suggestAvailable } },
+        { provide: SuggestAccess, useValue: { available: suggestAvailable, admin: suggestAdmin } },
         {
           provide: AuthService,
           useValue: {
@@ -197,6 +199,21 @@ describe('AccountMenu', () => {
     suggestAvailable.set(true);
     await fixture.whenStable();
     await press('.panel a[href="/suggest"]');
+    expect(panel()).toBeNull();
+  });
+
+  it('links «Модерація» only for an admin, whether the form is available or not, and closes on it', async () => {
+    user.set({ sub: 's', name: 'Олена', email: 'o@example.com' });
+    suggestAvailable.set(false);
+    const { fixture, press, panel, page } = await create();
+    await press('.toggle');
+    expect(page.querySelector('.panel a[href="/admin"]')).toBeNull();
+
+    suggestAdmin.set(true);
+    await fixture.whenStable();
+    const link = page.querySelector<HTMLAnchorElement>('.panel a[href="/admin"]');
+    expect(link?.textContent?.trim()).toBe('Модерація');
+    await press('.panel a[href="/admin"]');
     expect(panel()).toBeNull();
   });
 });

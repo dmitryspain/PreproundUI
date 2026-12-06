@@ -114,4 +114,66 @@ describe('SuggestAccess and the /suggest route', () => {
     await router.navigateByUrl('/suggest');
     expect(router.url).toBe('/suggest');
   });
+
+  describe('/admin', () => {
+    it('no sign-in in the build: /admin leads home', async () => {
+      auth.admin = true;
+      signIn();
+      const { access, router } = setUp(true, '');
+      expect(access.admin()).toBe(false);
+      await router.navigateByUrl('/admin');
+      expect(router.url).toBe('/');
+    });
+
+    it('signed out: /admin leads home without asking the server', async () => {
+      const { router } = setUp(true);
+      await router.navigateByUrl('/admin');
+      expect(router.url).toBe('/');
+      expect(auth.checks).toBe(0);
+    });
+
+    it.each([true, false])('not an admin (form enabled: %s): /admin leads home', async (enabled) => {
+      signIn();
+      const { access, router } = setUp(enabled);
+      await router.navigateByUrl('/admin');
+      expect(router.url).toBe('/');
+      expect(access.admin()).toBe(false);
+    });
+
+    it.each([true, false])(
+      'an admin (form enabled: %s): a direct /admin waits for GET /api/me once and opens',
+      async (enabled) => {
+        auth.admin = true;
+        signIn();
+        const { access, router } = setUp(enabled);
+        await router.navigateByUrl('/admin');
+        expect(router.url).toBe('/admin');
+        expect(access.admin()).toBe(true);
+        TestBed.tick();
+        expect(auth.checks).toBe(1);
+      },
+    );
+
+    it('the server cannot be asked: leads home, the next try asks again', async () => {
+      auth.admin = true;
+      auth.offline = true;
+      signIn();
+      const { router } = setUp(true);
+      await router.navigateByUrl('/admin');
+      expect(router.url).toBe('/');
+      auth.offline = false;
+      await router.navigateByUrl('/admin');
+      expect(router.url).toBe('/admin');
+    });
+
+    it('signing out drops the admin', async () => {
+      auth.admin = true;
+      signIn();
+      const { access, router } = setUp(true);
+      await router.navigateByUrl('/admin');
+      expect(access.admin()).toBe(true);
+      auth.user.set(null);
+      expect(access.admin()).toBe(false);
+    });
+  });
 });
