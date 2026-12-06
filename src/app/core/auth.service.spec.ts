@@ -389,4 +389,72 @@ describe('AuthService', () => {
     expect(TestBed.inject(AuthStore).token()).toBeNull();
     expect(auth.user()).toBeNull();
   });
+
+  describe('credential for a suggestion (in memory only)', () => {
+    const exp = (msFromNow: number) => Math.floor((now + msFromNow) / 1000);
+
+    it('a sign-in keeps its credential while it has two minutes or more left, and never stores it', async () => {
+      setUp();
+      const credential = jwt({ sub: 's1', name: 'N', email: 'e@x', exp: exp(2 * 60_000) });
+      const signedIn = auth.signIn(credential);
+      flushSignIn();
+      await signedIn;
+
+      expect(auth.freshCredential()).toBe(credential);
+      expect(JSON.stringify([...storage.values.values()])).not.toContain(credential);
+    });
+
+    it('a credential with less than two minutes left, without exp or of another sub is not fresh', async () => {
+      storage.values.set(AUTH_KEY, stored);
+      setUp();
+
+      auth.rememberCredential(jwt({ sub: 's1', exp: exp(2 * 60_000 - 1000) }));
+      expect(auth.freshCredential()).toBeNull();
+      auth.rememberCredential(jwt({ sub: 's1' }));
+      expect(auth.freshCredential()).toBeNull();
+      auth.rememberCredential(jwt({ sub: 'other', exp: exp(3_600_000) }));
+      expect(auth.freshCredential()).toBeNull();
+      auth.rememberCredential('not-a-jwt');
+      expect(auth.freshCredential()).toBeNull();
+
+      const good = jwt({ sub: 's1', exp: exp(3_600_000) });
+      auth.rememberCredential(good);
+      expect(auth.freshCredential()).toBe(good);
+      auth.forgetCredential();
+      expect(auth.freshCredential()).toBeNull();
+    });
+
+    it('a sign-out and a 401 forget the credential and isAdmin', async () => {
+      storage.values.set(AUTH_KEY, stored);
+      setUp();
+      const checked = auth.check();
+      http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google', isAdmin: true });
+      await checked;
+      auth.rememberCredential(jwt({ sub: 's1', exp: exp(3_600_000) }));
+      expect(auth.isAdmin()).toBe(true);
+
+      auth.endSession();
+      expect(auth.freshCredential()).toBeNull();
+      expect(auth.isAdmin()).toBe(false);
+      expect(auth.accountKnown()).toBe(false);
+    });
+  });
+
+  it('isAdmin follows GET /api/me: false until it answers, false without the field', async () => {
+    storage.values.set(AUTH_KEY, stored);
+    setUp();
+    expect(auth.isAdmin()).toBe(false);
+    expect(auth.accountKnown()).toBe(false);
+
+    let checked = auth.check();
+    http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google' });
+    await checked;
+    expect(auth.accountKnown()).toBe(true);
+    expect(auth.isAdmin()).toBe(false);
+
+    checked = auth.check();
+    http.expectOne(`${baseUrl}/me`).flush({ createdAt: 'x', provider: 'google', isAdmin: true });
+    await checked;
+    expect(auth.isAdmin()).toBe(true);
+  });
 });

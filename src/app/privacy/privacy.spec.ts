@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GOOGLE_CLIENT_ID } from '../core/config';
+import { GOOGLE_CLIENT_ID, SUGGESTIONS_ENABLED } from '../core/config';
 import { BROWSER_LANGUAGES, LanguageId } from '../core/i18n/languages';
 import { en } from '../core/i18n/messages/en';
 import { MessageKey, uk } from '../core/i18n/messages/uk';
@@ -27,13 +27,14 @@ class MemoryStorage implements AppStorage {
 const ALWAYS = ['owner', 'local', 'analytics', 'hosting', 'age'] as const;
 
 describe('Privacy', () => {
-  async function render(language: LanguageId, clientId: string): Promise<HTMLElement> {
+  async function render(language: LanguageId, clientId: string, suggestions = true): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       imports: [Privacy],
       providers: [
         { provide: STORAGE, useValue: new MemoryStorage() },
         { provide: BROWSER_LANGUAGES, useValue: [language] },
         { provide: GOOGLE_CLIENT_ID, useValue: clientId },
+        { provide: SUGGESTIONS_ENABLED, useValue: suggestions },
       ],
     });
     const fixture = TestBed.createComponent(Privacy);
@@ -90,6 +91,33 @@ describe('Privacy', () => {
         expect(revoke?.getAttribute('rel')).toContain('noopener');
       });
 
+      it('describes suggested questions in the account section where the form is available', async () => {
+        const page = await render(language, 'test-client.apps.googleusercontent.com');
+        const account = page.querySelector<HTMLElement>('section.account')!;
+
+        expect(Array.from(account.querySelectorAll('h3')).map((h) => h.textContent?.trim())).toContain(
+          t('privacy.suggestions.title'),
+        );
+        for (const key of [
+          'privacy.suggestions.stored',
+          'privacy.suggestions.purpose',
+          'privacy.suggestions.retention',
+          'privacy.suggestions.rights',
+          'privacy.suggestions.mail',
+        ] as const) {
+          expect(account.textContent).toContain(t(key));
+        }
+        expect(t('privacy.suggestions.mail')).toContain('Resend');
+      });
+
+      it('says nothing of suggested questions where the form is closed', async () => {
+        const page = await render(language, 'test-client.apps.googleusercontent.com', false);
+
+        expect(page.textContent).toContain(t('privacy.account.title'));
+        expect(page.textContent).not.toContain(t('privacy.suggestions.title'));
+        expect(page.textContent).not.toContain('Resend');
+      });
+
       it('links the contact as mailto', async () => {
         const page = await render(language, '');
 
@@ -106,14 +134,14 @@ describe('Privacy', () => {
     });
   }
 
-  // The date is a calendar day (2 December 2026). Formatted in the local zone, midnight UTC is 1 December west of
+  // The date is a calendar day (6 December 2026). Formatted in the local zone, midnight UTC is 5 December west of
   // Greenwich; run `TZ=America/Los_Angeles npx ng test` to check that zone too.
-  it('shows the update date as 2 December 2026 in both languages, whatever the local time zone', async () => {
+  it('shows the update date as 6 December 2026 in both languages, whatever the local time zone', async () => {
     const uk = await render('uk', '');
-    expect(uk.querySelector('.updated')?.textContent?.trim()).toBe('Оновлено 2 грудня 2026 р.');
+    expect(uk.querySelector('.updated')?.textContent?.trim()).toBe('Оновлено 6 грудня 2026 р.');
 
     TestBed.resetTestingModule();
     const en = await render('en', '');
-    expect(en.querySelector('.updated')?.textContent?.trim()).toBe('Last updated December 2, 2026');
+    expect(en.querySelector('.updated')?.textContent?.trim()).toBe('Last updated December 6, 2026');
   });
 });

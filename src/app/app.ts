@@ -4,6 +4,7 @@ import { AccountHistoryService } from './core/account-history.service';
 import { TPipe } from './core/i18n/pipes';
 import { keepApiAwake } from './core/keep-alive';
 import { PrefsService } from './core/prefs.service';
+import { SuggestAccess } from './core/suggest-access';
 import { TestSessionService } from './core/test-session.service';
 import { AccountMenu } from './shared/account-menu/account-menu';
 import { LanguageSwitch } from './shared/language-switch/language-switch';
@@ -16,6 +17,7 @@ import { LanguageSwitch } from './shared/language-switch/language-switch';
 })
 export class App {
   protected readonly sessions = inject(TestSessionService);
+  protected readonly suggest = inject(SuggestAccess);
 
   constructor() {
     // Created with the shell, so the chosen theme, accent and language apply on every route, not only on /settings.

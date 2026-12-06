@@ -20,6 +20,7 @@ import { GOOGLE_SIGN_IN } from '../../core/google-sign-in';
 import { I18n } from '../../core/i18n/i18n.service';
 import { TPipe, TpPipe } from '../../core/i18n/pipes';
 import { OutboxStore } from '../../core/outbox.store';
+import { SuggestAccess } from '../../core/suggest-access';
 
 /**
  * Signing in and out from the header (spec 3.8). The button is the app's own and Google is asked for its button
@@ -37,6 +38,7 @@ import { OutboxStore } from '../../core/outbox.store';
 })
 export class AccountMenu {
   protected readonly auth = inject(AuthService);
+  protected readonly suggest = inject(SuggestAccess);
   // Created with the header, so it hears a sign-in made outside /settings too.
   private readonly transfer = inject(DeviceTransferService);
   private readonly google = inject(GOOGLE_SIGN_IN);

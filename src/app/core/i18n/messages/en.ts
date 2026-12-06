@@ -12,6 +12,7 @@ export const en: Record<MessageKey, Message> = {
   'nav.signIn': 'Sign in',
   'nav.account': 'Account',
   'nav.manageAccount': 'Manage account',
+  'nav.suggest': 'Suggest a question',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -194,6 +195,71 @@ export const en: Record<MessageKey, Message> = {
   'settings.transfer.seenRefused':
     'The list of questions already seen could not be moved. It stays on this device.',
 
+  /* ---- suggest a question (/suggest) ---- */
+  'suggest.eyebrow': 'Your question',
+  'suggest.title': 'Suggest a question',
+  'suggest.sub':
+    'Were you asked something interesting at an interview? Share it: we check the question, rewrite it in our own words, add an explanation and sources, and only then show it in tests.',
+  'suggest.signIn.title': 'Sign-in needed',
+  'suggest.signIn.text':
+    'To suggest a question, sign in with Google: we will write to the email of that account about the outcome of the review.',
+  'suggest.topicStep.title': 'Topic and level',
+  'suggest.topic': 'Topic',
+  'suggest.topicPlaceholder': 'Choose a topic',
+  'suggest.level': 'Level',
+  'suggest.levelPlaceholder': 'Choose a level',
+  'suggest.questionStep.title': 'Question',
+  'suggest.text': 'Question text',
+  'suggest.code': 'Code',
+  'suggest.optional': '(optional)',
+  'suggest.optionsStep.title': 'Answer options',
+  'suggest.optionsStep.sub': 'Exactly four different options. Mark one to three of them as correct.',
+  'suggest.option': 'Option {number}',
+  'suggest.correct': 'Correct',
+  'suggest.extraStep.title': 'Explanation and source',
+  'suggest.explanation': 'Explanation',
+  'suggest.sourceUrl': 'Link to a source',
+  'suggest.sendStep.title': 'Sending',
+  'suggest.consent':
+    'I wrote this question myself and allow Prepround to edit and publish it without attribution',
+  'suggest.confirm':
+    'Confirm your email and send: Google confirms the address we will write to about the outcome of the review.',
+  'suggest.send': 'Send',
+  'suggest.hint.topic': 'Choose a topic.',
+  'suggest.hint.level': 'Choose a level.',
+  'suggest.hint.text': '{min} to {max} characters.',
+  'suggest.hint.code': 'At most {max} characters.',
+  'suggest.hint.options': 'Fill in all four options, each up to {max} characters.',
+  'suggest.hint.optionsDistinct': 'The options must differ.',
+  'suggest.hint.correct': 'Mark {min} to {max} options as correct.',
+  'suggest.hint.explanation': 'At most {max} characters.',
+  'suggest.hint.sourceUrl': 'The address must start with https:// and be at most {max} characters long.',
+  'suggest.hint.consent': 'Tick the consent box.',
+  'suggest.hint.incomplete':
+    'To send, fill in the required fields, mark the correct options and tick the consent box.',
+  'suggest.sent.title': 'Thank you!',
+  'suggest.sent.text': 'Your question is under review. Once it is reviewed, we will write to {email}',
+  'suggest.sent.another': 'Suggest another one',
+  'suggest.error.credential': 'Google did not confirm your email. Confirm it again and send.',
+  'suggest.error.identityMismatch':
+    'The email was confirmed with another Google account. Choose the account you are signed in with.',
+  'suggest.error.emailUnverified':
+    'Google has not verified the address of this account, so we could not write to you.',
+  'suggest.error.consent': 'Tick the consent box.',
+  'suggest.error.language': 'Suggestions in this language are not accepted yet.',
+  'suggest.error.topic': 'This topic is no longer in the catalog. Reload the page and choose another one.',
+  'suggest.error.level': 'This level does not exist for the chosen topic. Reload the page.',
+  'suggest.error.text': 'The question text must be 10 to 600 characters long.',
+  'suggest.error.code': 'The code must be at most 2000 characters long.',
+  'suggest.error.options': 'Exactly four different options are needed, each up to 300 characters.',
+  'suggest.error.correctCount': 'Mark one to three options as correct.',
+  'suggest.error.explanation': 'The explanation must be at most 1500 characters long.',
+  'suggest.error.sourceUrl': 'The link must be an https:// address of up to 500 characters.',
+  'suggest.error.tooManyPending':
+    'Several of your questions are still under review. Suggest a new one once we have answered them.',
+  'suggest.error.queueFull': 'Too many questions are under review right now. Try again later.',
+  'suggest.error.tooLarge': 'The suggestion is too large. Shorten the text.',
+
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Your data',
   'privacy.title': 'Privacy',
@@ -221,6 +287,17 @@ export const en: Record<MessageKey, Message> = {
   'privacy.account.rights.text':
     'You can download all your data as a file or delete your account on the Settings page, with no emails and no waiting. Deleting erases everything from the working database at once; the backups at Neon keep it until their restore window passes.',
   'privacy.account.revoke': "Revoke this site's access to your Google account:",
+  'privacy.suggestions.title': 'Suggested questions',
+  'privacy.suggestions.stored':
+    'If you suggest a question, the server keeps its text (question, code, options, explanation, source link), topic, level, language, date, review status, its link to your account and the email of your Google account, which Google confirms at the moment you send it.',
+  'privacy.suggestions.purpose':
+    'The email is needed only to write to you about the outcome of the review: approved, rejected or published. The legal basis is providing the service you asked for (GDPR Art. 6(1)(b)).',
+  'privacy.suggestions.retention':
+    'The email is deleted after the last letter, "rejected" or "published". The suggestion itself is kept as long as the account exists. After the account is deleted, the suggestion stays with no link to you and no email: we may use its text in the catalog, which you agreed to when sending it.',
+  'privacy.suggestions.rights':
+    '"Download my data" saves your suggestions too. "Delete account" erases the email and the link between the suggestions and you.',
+  'privacy.suggestions.mail':
+    'Letters are sent by Resend (Plus Five Five, Inc., USA): to send them, it receives your address and the text of the letter and keeps them under its own rules.',
   'privacy.analytics.title': 'Analytics',
   'privacy.analytics.text':
     'Visits are counted by Cloudflare Web Analytics: page views, countries, device types and the sites you came from. It sets no cookies, writes nothing to localStorage and is not tied to signing in.',

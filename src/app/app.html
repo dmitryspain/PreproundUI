@@ -66,6 +66,9 @@
 <!-- Hidden during a test, like the header links: following it would lose the answers (knowledge, rule 27). -->
 @if (!sessions.inProgress()) {
   <footer class="footer">
+    @if (suggest.available()) {
+      <a routerLink="/suggest">{{ 'nav.suggest' | t }}</a>
+    }
     <a routerLink="/privacy">{{ 'nav.privacy' | t }}</a>
   </footer>
 }

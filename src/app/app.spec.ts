@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { TestSessionService } from './core/test-session.service';
 import { BROWSER_LANGUAGES } from './core/i18n/languages';
+import { GOOGLE_CLIENT_ID, SUGGESTIONS_ENABLED } from './core/config';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -109,20 +110,32 @@ describe('App header', () => {
 describe('App footer', () => {
   const inProgress = signal(false);
 
-  beforeEach(() => {
-    inProgress.set(false);
+  function configure(suggestionsEnabled: boolean): void {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter([
           { path: '', component: Blank },
           { path: 'privacy', component: Blank },
+          { path: 'suggest', component: Blank },
         ]),
         { provide: TestSessionService, useValue: { inProgress } },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+        { provide: GOOGLE_CLIENT_ID, useValue: 'x.apps.googleusercontent.com' },
+        { provide: SUGGESTIONS_ENABLED, useValue: suggestionsEnabled },
       ],
     });
+  }
+
+  beforeEach(() => {
+    inProgress.set(false);
+    configure(true);
   });
+
+  const both = [
+    { href: '/suggest', text: 'Запропонувати питання' },
+    { href: '/privacy', text: 'Конфіденційність' },
+  ];
 
   const footerLinks = (page: HTMLElement) =>
     Array.from(page.querySelectorAll<HTMLAnchorElement>('footer a')).map((link) => ({
@@ -130,12 +143,12 @@ describe('App footer', () => {
       text: link.textContent?.trim(),
     }));
 
-  it('links «Конфіденційність» to /privacy under the page, after <main>', async () => {
+  it('links «Запропонувати питання» to /suggest and «Конфіденційність» to /privacy under the page, after <main>', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(footerLinks(page)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
+    expect(footerLinks(page)).toEqual(both);
     const footer = page.querySelector('footer')!;
     expect(footer.closest('main')).toBeNull();
     expect(page.querySelector('main')!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -149,9 +162,19 @@ describe('App footer', () => {
 
     expect(page.querySelector('footer')).toBeNull();
     expect(page.querySelector('a[href="/privacy"]')).toBeNull();
+    expect(page.querySelector('a[href="/suggest"]')).toBeNull();
 
     inProgress.set(false);
     await fixture.whenStable();
-    expect(footerLinks(page)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
+    expect(footerLinks(page)).toEqual(both);
+  });
+
+  it('has no suggestion link when suggestions are off and nobody is signed in as an admin', async () => {
+    TestBed.resetTestingModule();
+    configure(false);
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    expect(footerLinks(fixture.nativeElement)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
   });
 });

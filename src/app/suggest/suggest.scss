@@ -1,0 +1,157 @@
+// The reading column inside the wide shell.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.page-head {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  // A long word or address wraps instead of widening the page on a phone.
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.optional {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+// A long topic title is cut by the select itself, never pushing it wider than the card.
+select.input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.area {
+  height: auto;
+  min-height: 96px;
+  padding-block: 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.code-input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  // Code keeps its lines; a long one scrolls inside the field instead of the page.
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.counter {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+
+  &.over {
+    color: var(--neg);
+  }
+}
+
+.hint {
+  color: var(--neg);
+  font-size: var(--fs-sm);
+}
+
+.options {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Phone first: the mark sits under the option; from a wider screen it moves beside it.
+.option {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.correct {
+  justify-self: start;
+}
+
+@media (min-width: 560px) {
+  .option {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--ink-2);
+  line-height: 1.5;
+
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+  }
+}
+
+.google-button {
+  min-height: 44px;
+  max-width: 100%;
+  overflow: hidden;
+
+  &.blocked {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+.small {
+  font-size: var(--fs-sm);
+}
+
+.sent .btn {
+  align-self: flex-start;
+}

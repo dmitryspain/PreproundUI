@@ -8,11 +8,13 @@ import { GOOGLE_SIGN_IN, GoogleButtonOptions } from '../../core/google-sign-in';
 import { BROWSER_LANGUAGES } from '../../core/i18n/languages';
 import { AccountUser } from '../../core/models';
 import { OutboxStore } from '../../core/outbox.store';
+import { SuggestAccess } from '../../core/suggest-access';
 import { AccountMenu } from './account-menu';
 
 describe('AccountMenu', () => {
   const user = signal<AccountUser | null>(null);
   const offered = signal(false);
+  const suggestAvailable = signal(true);
   let rendered: GoogleButtonOptions[];
   let pending: unknown[];
   let signIns: string[];
@@ -23,6 +25,7 @@ describe('AccountMenu', () => {
   beforeEach(() => {
     user.set(null);
     offered.set(false);
+    suggestAvailable.set(true);
     rendered = [];
     pending = [];
     signIns = [];
@@ -40,6 +43,7 @@ describe('AccountMenu', () => {
         { provide: GOOGLE_CLIENT_ID, useValue: clientId },
         { provide: OutboxStore, useValue: { list: () => pending } },
         { provide: DeviceTransferService, useValue: { offered } },
+        { provide: SuggestAccess, useValue: { available: suggestAvailable } },
         {
           provide: AuthService,
           useValue: {
@@ -176,6 +180,23 @@ describe('AccountMenu', () => {
     await press('.toggle');
     document.body.click();
     await fixture.whenStable();
+    expect(panel()).toBeNull();
+  });
+
+  it('links «Запропонувати питання» in the panel of a signed-in user only while the form is available, and closes on it', async () => {
+    user.set({ sub: 's', name: 'Олена', email: 'o@example.com' });
+    const { fixture, page, press, panel } = await create();
+    await press('.toggle');
+    const link = page.querySelector<HTMLAnchorElement>('.panel a[href="/suggest"]');
+    expect(link?.textContent?.trim()).toBe('Запропонувати питання');
+
+    suggestAvailable.set(false);
+    await fixture.whenStable();
+    expect(page.querySelector('.panel a[href="/suggest"]')).toBeNull();
+
+    suggestAvailable.set(true);
+    await fixture.whenStable();
+    await press('.panel a[href="/suggest"]');
     expect(panel()).toBeNull();
   });
 });

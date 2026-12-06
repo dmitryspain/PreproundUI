@@ -4,6 +4,7 @@ import { map, take } from 'rxjs';
 import { AccountHistoryService } from './core/account-history.service';
 import { AuthStore } from './core/auth.store';
 import { HistoryStore } from './core/history.store';
+import { SuggestAccess } from './core/suggest-access';
 import { TestSessionService } from './core/test-session.service';
 import { HistoryList } from './history/history-list';
 import { HistoryResult, historyId } from './history/history-result';
@@ -58,6 +59,17 @@ const historyEntryExists: CanActivateFn = (route) => {
     );
 };
 
+/**
+ * The suggestion form exists only with sign-in, and while it is closed to people only for an admin (spec 3.9);
+ * otherwise its address leads home. Who is an admin the server tells, so the guard may wait for it.
+ */
+const suggestAvailable: CanActivateFn = () => {
+  const router = inject(Router);
+  return inject(SuggestAccess)
+    .allowed()
+    .then((allowed) => allowed || router.createUrlTree(['/']));
+};
+
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'setup', component: Setup },
@@ -67,5 +79,11 @@ export const routes: Routes = [
   { path: 'history/:id', component: HistoryResult, canActivate: [historyEntryExists] },
   { path: 'settings', component: Settings },
   { path: 'privacy', component: Privacy },
+  // Loaded on demand: few visitors open it, and the start of the app stays within its size budget.
+  {
+    path: 'suggest',
+    loadComponent: () => import('./suggest/suggest').then((module) => module.Suggest),
+    canActivate: [suggestAvailable],
+  },
   { path: '**', redirectTo: '' },
 ];

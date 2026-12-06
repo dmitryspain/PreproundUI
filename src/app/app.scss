@@ -142,7 +142,9 @@
 // Small and quiet under the page; the page's bottom padding keeps it off the content.
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  column-gap: var(--sp-5);
   padding: var(--sp-3) var(--space-page) var(--sp-5);
   font-size: var(--fs-sm);
 

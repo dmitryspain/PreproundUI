@@ -15,6 +15,7 @@ export const uk = {
   'nav.signIn': 'Увійти',
   'nav.account': 'Акаунт',
   'nav.manageAccount': 'Керувати акаунтом',
+  'nav.suggest': 'Запропонувати питання',
 
   /* ---- languages: each in its own language, the same in every dictionary ---- */
   'language.uk': 'Українська',
@@ -202,6 +203,71 @@ export const uk = {
   'settings.transfer.seenRefused':
     'Список уже бачених питань не вдалося перенести. Він лишився на цьому пристрої.',
 
+  /* ---- suggest a question (/suggest) ---- */
+  'suggest.eyebrow': 'Ваше питання',
+  'suggest.title': 'Запропонувати питання',
+  'suggest.sub':
+    'Питали на співбесіді щось цікаве? Поділіться: ми перевіримо питання, перепишемо своїми словами, додамо пояснення й джерела і лише тоді покажемо в тестах.',
+  'suggest.signIn.title': 'Потрібен вхід',
+  'suggest.signIn.text':
+    'Щоб запропонувати питання, увійдіть через Google: на пошту цього акаунта ми напишемо, чим закінчився розгляд.',
+  'suggest.topicStep.title': 'Тема й рівень',
+  'suggest.topic': 'Тема',
+  'suggest.topicPlaceholder': 'Виберіть тему',
+  'suggest.level': 'Рівень',
+  'suggest.levelPlaceholder': 'Виберіть рівень',
+  'suggest.questionStep.title': 'Питання',
+  'suggest.text': 'Умова',
+  'suggest.code': 'Код',
+  'suggest.optional': "(необов'язково)",
+  'suggest.optionsStep.title': 'Варіанти відповіді',
+  'suggest.optionsStep.sub': 'Рівно чотири різні варіанти. Позначте від одного до трьох правильних.',
+  'suggest.option': 'Варіант {number}',
+  'suggest.correct': 'Правильний',
+  'suggest.extraStep.title': 'Пояснення й джерело',
+  'suggest.explanation': 'Пояснення',
+  'suggest.sourceUrl': 'Посилання на джерело',
+  'suggest.sendStep.title': 'Надсилання',
+  'suggest.consent':
+    'Я сам(а) склав(ла) це питання й дозволяю Prepround змінювати й публікувати його без зазначення авторства',
+  'suggest.confirm':
+    'Підтвердьте пошту й надішліть: Google підтвердить адресу, на яку ми напишемо про результат розгляду.',
+  'suggest.send': 'Надіслати',
+  'suggest.hint.topic': 'Виберіть тему.',
+  'suggest.hint.level': 'Виберіть рівень.',
+  'suggest.hint.text': 'Від {min} до {max} символів.',
+  'suggest.hint.code': 'Не більше {max} символів.',
+  'suggest.hint.options': 'Заповніть усі чотири варіанти, кожен до {max} символів.',
+  'suggest.hint.optionsDistinct': 'Варіанти мають бути різними.',
+  'suggest.hint.correct': 'Позначте від {min} до {max} правильних варіантів.',
+  'suggest.hint.explanation': 'Не більше {max} символів.',
+  'suggest.hint.sourceUrl': 'Адреса має починатися з https:// і мати не більше {max} символів.',
+  'suggest.hint.consent': 'Поставте галочку згоди.',
+  'suggest.hint.incomplete':
+    "Щоб надіслати, заповніть обов'язкові поля, позначте правильні варіанти й поставте галочку згоди.",
+  'suggest.sent.title': 'Дякуємо!',
+  'suggest.sent.text': 'Ваше питання на модерації. Після розгляду ми напишемо на {email}',
+  'suggest.sent.another': 'Запропонувати ще одне',
+  'suggest.error.credential': 'Google не підтвердив пошту. Підтвердьте її ще раз і надішліть.',
+  'suggest.error.identityMismatch':
+    'Пошту підтверджено іншим акаунтом Google. Виберіть той акаунт, яким ви увійшли.',
+  'suggest.error.emailUnverified':
+    'Google не підтвердив адресу цього акаунта, тож ми не зможемо вам написати.',
+  'suggest.error.consent': 'Поставте галочку згоди.',
+  'suggest.error.language': 'Цією мовою пропозиції поки не приймаються.',
+  'suggest.error.topic': 'Цієї теми вже немає в каталозі. Оновіть сторінку й виберіть іншу.',
+  'suggest.error.level': 'Цього рівня немає для вибраної теми. Оновіть сторінку.',
+  'suggest.error.text': 'Умова має містити від 10 до 600 символів.',
+  'suggest.error.code': 'Код має містити не більше 2000 символів.',
+  'suggest.error.options': 'Потрібно рівно чотири різні варіанти, кожен до 300 символів.',
+  'suggest.error.correctCount': 'Позначте від одного до трьох правильних варіантів.',
+  'suggest.error.explanation': 'Пояснення має містити не більше 1500 символів.',
+  'suggest.error.sourceUrl': 'Посилання має бути адресою https:// до 500 символів.',
+  'suggest.error.tooManyPending':
+    'Кілька ваших питань ще на розгляді. Запропонуйте нове, коли ми відповімо на них.',
+  'suggest.error.queueFull': 'Зараз на розгляді забагато питань. Спробуйте пізніше.',
+  'suggest.error.tooLarge': 'Пропозиція завелика. Скоротіть текст.',
+
   /* ---- privacy (/privacy) ---- */
   'privacy.eyebrow': 'Ваші дані',
   'privacy.title': 'Конфіденційність',
@@ -228,6 +294,17 @@ export const uk = {
   'privacy.account.rights.text':
     'Завантажити всі свої дані файлом або видалити акаунт можна на сторінці «Налаштування», без листів і очікування. Видалення одразу стирає все з робочої бази даних; у резервних копіях у Neon дані лишаються, доки не мине вікно відновлення.',
   'privacy.account.revoke': 'Відкликати доступ цього сайту до акаунта Google:',
+  'privacy.suggestions.title': 'Пропозиції питань',
+  'privacy.suggestions.stored':
+    "Якщо ви пропонуєте питання, на сервері зберігаються його текст (умова, код, варіанти, пояснення, посилання на джерело), тема, рівень, мова, дата, стан розгляду, зв'язок з вашим акаунтом і email вашого акаунта Google — його Google підтверджує в момент надсилання.",
+  'privacy.suggestions.purpose':
+    'Email потрібен лише для того, щоб написати вам про результат розгляду: схвалено, відхилено чи опубліковано. Підстава — надання послуги, яку ви запросили (ст. 6(1)(b) GDPR).',
+  'privacy.suggestions.retention':
+    "Email видаляється після останнього листа — «відхилено» або «опубліковано». Сама пропозиція зберігається, доки існує акаунт. Після видалення акаунта пропозиція лишається без зв'язку з вами й без email: її текст ми можемо використати в каталозі, на що ви погодились під час надсилання.",
+  'privacy.suggestions.rights':
+    "Ваші пропозиції є у файлі «Завантажити мої дані». «Видалити акаунт» стирає email і зв'язок пропозицій з вами.",
+  'privacy.suggestions.mail':
+    'Листи надсилає сервіс Resend (Plus Five Five, Inc., США): для цього він отримує вашу адресу й текст листа і зберігає їх за своїми правилами.',
   'privacy.analytics.title': 'Аналітика',
   'privacy.analytics.text':
     "Відвідування рахує Cloudflare Web Analytics: перегляди сторінок, країни, типи пристроїв і сайти, з яких перейшли. Він не ставить кукі, нічого не пише в localStorage і не пов'язаний із входом.",

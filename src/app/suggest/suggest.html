@@ -1,0 +1,315 @@
+<header class="page-head">
+  <p class="eyebrow">{{ 'suggest.eyebrow' | t }}</p>
+  <h1 class="page-title">{{ 'suggest.title' | t }}</h1>
+  <p class="muted">{{ 'suggest.sub' | t }}</p>
+</header>
+
+@if (!auth.user()) {
+  <section class="card" aria-labelledby="suggest-sign-in">
+    <h2 class="card-title" id="suggest-sign-in">{{ 'suggest.signIn.title' | t }}</h2>
+    @if (auth.sessionEnded()) {
+      <p class="callout warn" role="status">{{ 'errors.sessionEnded' | t }}</p>
+    }
+    <p>{{ 'suggest.signIn.text' | t }}</p>
+    <div #googleButton class="google-button"></div>
+    @if (googleUnavailable()) {
+      <p class="callout error" role="alert">{{ 'settings.account.googleUnavailable' | t }}</p>
+    }
+    <a routerLink="/privacy">{{ 'settings.account.privacy' | t }}</a>
+    @if (error(); as message) {
+      <p class="callout error" role="alert">{{ message }}</p>
+    }
+  </section>
+} @else if (sentTo(); as email) {
+  <section class="card sent" role="status">
+    <h2 class="card-title">{{ 'suggest.sent.title' | t }}</h2>
+    <p>{{ 'suggest.sent.text' | t: { email: email } }}</p>
+    <button type="button" class="btn btn-primary btn-wrap" (click)="another()">
+      {{ 'suggest.sent.another' | t }}
+    </button>
+  </section>
+} @else if (loadError(); as message) {
+  <p class="callout error" role="alert">{{ message }}</p>
+} @else if (catalog(); as catalog) {
+  @if (field(); as field) {
+    <form class="form" (submit)="$event.preventDefault(); send()" [attr.aria-busy]="busy()">
+      <section class="card" aria-labelledby="suggest-topic">
+        <h2 class="card-title" id="suggest-topic">{{ 'suggest.topicStep.title' | t }}</h2>
+        <div class="fields">
+          @if (catalog.fields.length > 1) {
+            <label class="field">
+              <span class="label">{{ 'setup.field' | t }}</span>
+              <select
+                #fieldSelect
+                class="input"
+                (change)="fieldId.set(fieldSelect.value); selectDirection('')"
+              >
+                @for (candidate of catalog.fields; track candidate.id) {
+                  <option [value]="candidate.id" [selected]="candidate.id === field.id">
+                    {{ candidate.title }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+
+          <label class="field">
+            <span class="label">{{ 'setup.direction' | t }}</span>
+            <select
+              #directionSelect
+              class="input"
+              (change)="selectDirection(directionSelect.value)"
+            >
+              <option value="" [selected]="!direction()">
+                {{ 'setup.directionPlaceholder' | t }}
+              </option>
+              @for (direction of field.directions; track direction.id) {
+                <option [value]="direction.id" [selected]="direction.id === directionId()">
+                  {{ direction.title }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'setup.stack' | t }}</span>
+            <select
+              #stackSelect
+              class="input"
+              [disabled]="!direction()"
+              (change)="selectStack(stackSelect.value)"
+            >
+              <option value="" [selected]="!stack()">{{ 'setup.stackPlaceholder' | t }}</option>
+              @for (stack of direction()?.stacks ?? []; track stack.id) {
+                <option [value]="stack.id" [selected]="stack.id === stackId()">
+                  {{ stack.title }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'suggest.topic' | t }}</span>
+            <select
+              #topicSelect
+              class="input"
+              [disabled]="!stack()"
+              (change)="topicId.set(topicSelect.value)"
+              (blur)="touch('topic')"
+            >
+              <option value="" [selected]="!topic()">{{ 'suggest.topicPlaceholder' | t }}</option>
+              @for (topic of topics(); track topic.id) {
+                <option [value]="topic.id" [selected]="topic.id === topicId()">
+                  {{ topic.title }}
+                </option>
+              }
+            </select>
+            @if (hint('topic'); as key) {
+              <span class="hint">{{ key | t }}</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="label">{{ 'suggest.level' | t }}</span>
+            <select
+              #levelSelect
+              class="input"
+              (change)="levelId.set(levelSelect.value)"
+              (blur)="touch('level')"
+            >
+              <option value="" [selected]="!level()">{{ 'suggest.levelPlaceholder' | t }}</option>
+              @for (level of field.levels; track level.id) {
+                <option [value]="level.id" [selected]="level.id === levelId()">
+                  {{ level.title }}
+                </option>
+              }
+            </select>
+            @if (hint('level'); as key) {
+              <span class="hint">{{ key | t }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="suggest-question">
+        <h2 class="card-title" id="suggest-question">{{ 'suggest.questionStep.title' | t }}</h2>
+        <div class="fields">
+          <label class="field">
+            <span class="label">{{ 'suggest.text' | t }}</span>
+            <textarea
+              #textInput
+              class="input area"
+              rows="4"
+              [class.invalid]="hint('text', text() !== '')"
+              [value]="text()"
+              (input)="text.set(textInput.value)"
+              (blur)="touch('text')"
+            ></textarea>
+            <span class="meta">
+              @if (hint('text', text() !== ''); as key) {
+                <span class="hint">{{
+                  key | t: { min: limits.textMin, max: limits.textMax }
+                }}</span>
+              }
+              <span class="counter" [class.over]="textLength() > limits.textMax" aria-live="polite"
+                >{{ textLength() }} / {{ limits.textMax }}</span
+              >
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="label"
+              >{{ 'suggest.code' | t }}
+              <span class="optional">{{ 'suggest.optional' | t }}</span></span
+            >
+            <textarea
+              #codeInput
+              class="input area code-input"
+              rows="5"
+              spellcheck="false"
+              autocapitalize="off"
+              [class.invalid]="hint('code', code() !== '')"
+              [value]="code()"
+              (input)="code.set(codeInput.value)"
+            ></textarea>
+            @if (hint('code', code() !== ''); as key) {
+              <span class="hint">{{ key | t: { max: limits.codeMax } }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="suggest-options">
+        <h2 class="card-title" id="suggest-options">{{ 'suggest.optionsStep.title' | t }}</h2>
+        <p class="card-sub">{{ 'suggest.optionsStep.sub' | t }}</p>
+        <ol class="options">
+          @for (option of options(); track $index) {
+            <li class="option">
+              <label class="field">
+                <span class="label">{{ 'suggest.option' | t: { number: $index + 1 } }}</span>
+                <input
+                  #optionInput
+                  class="input"
+                  type="text"
+                  [value]="option.text"
+                  (input)="setOptionText($index, optionInput.value)"
+                  (blur)="touch('options')"
+                />
+              </label>
+              <label class="chip correct">
+                <input
+                  #correctInput
+                  type="checkbox"
+                  [checked]="option.isCorrect"
+                  (change)="setOptionCorrect($index, correctInput.checked); touch('correct')"
+                />
+                {{ 'suggest.correct' | t }}
+              </label>
+            </li>
+          }
+        </ol>
+        @if (hint('options', optionsTyped()); as key) {
+          <p class="hint">{{ key | t: { max: limits.optionMax } }}</p>
+        }
+        @if (hint('correct', optionsTyped()); as key) {
+          <p class="hint">{{ key | t: { min: limits.correctMin, max: limits.correctMax } }}</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="suggest-extra">
+        <h2 class="card-title" id="suggest-extra">{{ 'suggest.extraStep.title' | t }}</h2>
+        <div class="fields">
+          <label class="field">
+            <span class="label"
+              >{{ 'suggest.explanation' | t }}
+              <span class="optional">{{ 'suggest.optional' | t }}</span></span
+            >
+            <textarea
+              #explanationInput
+              class="input area"
+              rows="4"
+              [class.invalid]="hint('explanation', explanation() !== '')"
+              [value]="explanation()"
+              (input)="explanation.set(explanationInput.value)"
+            ></textarea>
+            @if (hint('explanation', explanation() !== ''); as key) {
+              <span class="hint">{{ key | t: { max: limits.explanationMax } }}</span>
+            }
+          </label>
+
+          <label class="field">
+            <span class="label"
+              >{{ 'suggest.sourceUrl' | t }}
+              <span class="optional">{{ 'suggest.optional' | t }}</span></span
+            >
+            <input
+              #sourceInput
+              class="input"
+              type="url"
+              inputmode="url"
+              autocapitalize="off"
+              placeholder="https://"
+              [class.invalid]="hint('sourceUrl', sourceUrl() !== '')"
+              [value]="sourceUrl()"
+              (input)="sourceUrl.set(sourceInput.value)"
+            />
+            @if (hint('sourceUrl', sourceUrl() !== ''); as key) {
+              <span class="hint">{{ key | t: { max: limits.sourceUrlMax } }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="card send" aria-labelledby="suggest-send">
+        <h2 class="card-title" id="suggest-send">{{ 'suggest.sendStep.title' | t }}</h2>
+        <label class="consent">
+          <input
+            #consentInput
+            type="checkbox"
+            [checked]="consent()"
+            (change)="consent.set(consentInput.checked)"
+          />
+          <span>{{ 'suggest.consent' | t }}</span>
+        </label>
+
+        @if (needsConfirm()) {
+          <p class="muted">{{ 'suggest.confirm' | t }}</p>
+          <!-- Google's button cannot be disabled, so an unfinished form makes it inert; sending re-checks anyway. -->
+          <div
+            #googleButton
+            class="google-button"
+            [class.blocked]="!valid() || busy()"
+            [attr.inert]="valid() && !busy() ? null : ''"
+            [attr.aria-disabled]="!valid() || busy()"
+          ></div>
+          @if (googleUnavailable()) {
+            <p class="callout error" role="alert">
+              {{ 'settings.account.googleUnavailable' | t }}
+            </p>
+          }
+        } @else {
+          <button
+            type="submit"
+            class="btn btn-primary btn-lg btn-wrap"
+            [disabled]="!valid() || busy()"
+          >
+            {{ 'suggest.send' | t }}
+          </button>
+        }
+        @if (!valid()) {
+          <p class="muted small">{{ 'suggest.hint.incomplete' | t }}</p>
+        }
+        @if (error(); as message) {
+          <p class="callout error" role="alert">{{ message }}</p>
+        }
+      </section>
+    </form>
+  } @else {
+    <p class="muted">{{ 'setup.emptyCatalog' | t }}</p>
+  }
+} @else {
+  <p class="muted">{{ 'common.loading' | t }}</p>
+  @if (slowCatalog()) {
+    <p class="muted">{{ 'setup.slowCatalog' | t }}</p>
+  }
+}

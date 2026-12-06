@@ -16,6 +16,15 @@ export const GOOGLE_CLIENT_ID = new InjectionToken<string>('GOOGLE_CLIENT_ID', {
   factory: () => environment.googleClientId,
 });
 
+/**
+ * Whether the suggestion form is open to everyone signed in (ADR 009, spec 3.9). Off, only an admin sees it.
+ * Without sign-in (an empty {@link GOOGLE_CLIENT_ID}) there is no form either way. Code reads it only through this token.
+ */
+export const SUGGESTIONS_ENABLED = new InjectionToken<boolean>('SUGGESTIONS_ENABLED', {
+  providedIn: 'root',
+  factory: () => environment.suggestionsEnabled,
+});
+
 /** Where to write about the data (`/privacy`). The single place to change once there is a mailbox on the domain. */
 export const CONTACT_EMAIL = 'prepround.app@gmail.com';
 

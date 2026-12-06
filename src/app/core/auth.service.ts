@@ -18,6 +18,16 @@ export interface SignedIn {
 /** What {@link AuthService} gets instead of an answer when the API said `401`. */
 const SESSION_ENDED = Symbol('session ended');
 
+/** A credential this close to its `exp` counts as stale: the request may reach the server after it expires. */
+const CREDENTIAL_MARGIN_MS = 2 * 60_000;
+
+/** The last Google credential of this page: whose, and its `exp` in milliseconds. */
+interface RememberedCredential {
+  value: string;
+  sub: string;
+  expiresAt: number;
+}
+
 /**
  * Signing in with Google and the account on the server (spec 3.8, 5.4, 5.5). The session itself lives in
  * {@link AuthStore}; this service decides when it starts and ends. Only a `401` ends it on its own:
@@ -33,6 +43,13 @@ export class AuthService {
   private readonly outbox = inject(OutboxStore);
   private readonly ended = signal(false);
   private readonly signIns = new Subject<SignedIn>();
+  /**
+   * The last credential from Google, in memory only (ADR 009, section 4): it confirms the email of a suggestion.
+   * Never goes to storage, so a reload asks Google again.
+   */
+  private readonly credential = signal<RememberedCredential | null>(null);
+  /** What `GET /api/me` said, and for whom; asked again after a reload. */
+  private readonly account = signal<{ sub: string; isAdmin: boolean } | null>(null);
 
   /** `null` when signed out; follows sign-in and sign-out in other tabs too. */
   readonly user = computed((): AccountUser | null => {
@@ -42,6 +59,20 @@ export class AuthService {
     }
     const { sub, name, email, picture } = session;
     return { sub, name, email, ...(picture ? { picture } : {}) };
+  });
+
+  /** The signed-in user moderates suggestions (spec 5.5); false until `GET /api/me` says so. */
+  readonly isAdmin = computed(() => {
+    const user = this.user();
+    const account = this.account();
+    return user !== null && account !== null && account.sub === user.sub && account.isAdmin;
+  });
+
+  /** `GET /api/me` has answered for the user signed in now. */
+  readonly accountKnown = computed(() => {
+    const user = this.user();
+    const account = this.account();
+    return user !== null && account !== null && account.sub === user.sub;
   });
 
   /** The server dropped the session (`401`) since the page opened: "sign in again" is due. */
@@ -62,16 +93,24 @@ export class AuthService {
     const signIn = await firstValueFrom(this.api.signInWithGoogle(credential));
     this.store.save({ token: signIn.token, expiresAt: signIn.expiresAt, ...user });
     this.ended.set(false);
+    this.rememberCredential(credential);
     // Looked up before the event (the mark is a hash, which takes a promise), so the question is settled
     // by the time signing in resolves.
     const transferAsked = await this.store.transferAsked(user.sub);
     this.signIns.next({ sub: user.sub, transferAsked });
   }
 
-  /** Asks the server whether the session still holds; only a `401` signs out, a failure to ask does not. */
+  /**
+   * Asks the server whether the session still holds, and whether the user is an admin; only a `401` signs out,
+   * a failure to ask does not.
+   */
   async check(): Promise<void> {
+    const sub = this.store.session()?.sub ?? '';
     try {
-      await this.call(this.api.me());
+      const account = await this.call(this.api.me());
+      if (account !== SESSION_ENDED) {
+        this.account.set({ sub, isAdmin: account.isAdmin });
+      }
     } catch {
       // Offline or a sleeping API: the session may well be alive.
     }
@@ -121,6 +160,38 @@ export class AuthService {
     );
   }
 
+  /** Keeps a credential from the Google button in memory, for {@link freshCredential}. */
+  rememberCredential(credential: string): void {
+    const payload = payloadOf(credential);
+    const sub = payload?.['sub'];
+    const exp = payload?.['exp'];
+    this.credential.set({
+      value: credential,
+      sub: typeof sub === 'string' ? sub : '',
+      expiresAt: typeof exp === 'number' ? exp * 1000 : 0,
+    });
+  }
+
+  /** The server refused the credential: the next suggestion asks Google again. */
+  forgetCredential(): void {
+    this.credential.set(null);
+  }
+
+  /**
+   * The credential kept in memory while it has at least two minutes left and belongs to the user signed in now
+   * (another tab may have switched the account); `null` otherwise, and then
+   * the suggestion form asks Google to confirm the email again (spec 3.9). Reads the clock, so a signal that
+   * depends on it also needs a tick.
+   */
+  freshCredential(): string | null {
+    const credential = this.credential();
+    return credential !== null &&
+      credential.sub === this.user()?.sub &&
+      credential.expiresAt - this.clock.now() >= CREDENTIAL_MARGIN_MS
+      ? credential.value
+      : null;
+  }
+
   /** The API answered `401` to a request of the account: the device signs out, and "sign in again" is due. */
   endSession(): void {
     this.leave();
@@ -147,6 +218,8 @@ export class AuthService {
   private leave(): void {
     this.outbox.moveToDevice();
     this.store.clear();
+    this.credential.set(null);
+    this.account.set(null);
   }
 }
 
@@ -156,6 +229,22 @@ export class AuthService {
  * that cannot be read only leaves the fields empty.
  */
 function userOf(credential: string): AccountUser {
+  const payload = payloadOf(credential);
+  const field = (name: string): string => {
+    const value = payload?.[name];
+    return typeof value === 'string' ? value : '';
+  };
+  const picture = googlePicture(field('picture'));
+  return {
+    sub: field('sub'),
+    name: field('name'),
+    email: field('email'),
+    ...(picture ? { picture } : {}),
+  };
+}
+
+/** The payload of an ID token, `null` when it cannot be read. */
+function payloadOf(credential: string): Record<string, unknown> | null {
   try {
     const part = credential.split('.')[1] ?? '';
     const base64 = part
@@ -164,21 +253,10 @@ function userOf(credential: string): AccountUser {
       .padEnd(Math.ceil(part.length / 4) * 4, '=');
     const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
     const payload: unknown = JSON.parse(new TextDecoder('utf-8').decode(bytes));
-    const field = (name: string): string => {
-      const value =
-        typeof payload === 'object' && payload !== null
-          ? (payload as Record<string, unknown>)[name]
-          : undefined;
-      return typeof value === 'string' ? value : '';
-    };
-    const picture = googlePicture(field('picture'));
-    return {
-      sub: field('sub'),
-      name: field('name'),
-      email: field('email'),
-      ...(picture ? { picture } : {}),
-    };
+    return typeof payload === 'object' && payload !== null
+      ? (payload as Record<string, unknown>)
+      : null;
   } catch {
-    return { sub: '', name: '', email: '' };
+    return null;
   }
 }

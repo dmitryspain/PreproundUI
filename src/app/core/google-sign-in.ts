@@ -21,6 +21,8 @@ export interface GoogleSignIn {
 export interface GoogleButtonOptions {
   /** Language of the button's text, the language on screen. */
   locale: string;
+  /** The wording Google puts on the button; "Sign in with Google" when not given. */
+  text?: 'signin_with' | 'continue_with';
   onCredential: (credential: string) => void;
 }
 
@@ -92,7 +94,7 @@ class GisSignIn implements GoogleSignIn {
       type: 'standard',
       theme: 'outline',
       size: 'large',
-      text: 'signin_with',
+      text: options.text ?? 'signin_with',
       shape: 'pill',
       locale: options.locale,
     });

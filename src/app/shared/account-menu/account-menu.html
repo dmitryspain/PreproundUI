@@ -69,6 +69,9 @@
             <a class="btn" routerLink="/settings" (click)="close()">{{
               'nav.manageAccount' | t
             }}</a>
+            @if (suggest.available()) {
+              <a class="btn" routerLink="/suggest" (click)="close()">{{ 'nav.suggest' | t }}</a>
+            }
             <button type="button" class="btn" [disabled]="busy()" (click)="signOut()">
               {{ 'settings.account.signOut' | t }}
             </button>

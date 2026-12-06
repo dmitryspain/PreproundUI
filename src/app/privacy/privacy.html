@@ -37,6 +37,14 @@
         >myaccount.google.com/permissions</a
       >
     </p>
+    @if (suggestions()) {
+      <h3>{{ 'privacy.suggestions.title' | t }}</h3>
+      <p>{{ 'privacy.suggestions.stored' | t }}</p>
+      <p>{{ 'privacy.suggestions.purpose' | t }}</p>
+      <p>{{ 'privacy.suggestions.retention' | t }}</p>
+      <p>{{ 'privacy.suggestions.rights' | t }}</p>
+      <p>{{ 'privacy.suggestions.mail' | t }}</p>
+    }
   </section>
 }
 

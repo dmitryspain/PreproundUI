@@ -9,4 +9,7 @@ export const environment = {
   // Google sign-in (ADR 007). Empty = no sign-in in the interface; PRP-055 turns it on in production.
   // Read only through GOOGLE_CLIENT_ID.
   googleClientId: '152615280027-9mruqi0sc002mp4qm9f9soppoee8sjoa.apps.googleusercontent.com',
+  // The suggestion form (ADR 009, spec 3.9). Off: only an admin sees it, so the owner can try it before it opens.
+  // Read only through SUGGESTIONS_ENABLED.
+  suggestionsEnabled: true,
 };

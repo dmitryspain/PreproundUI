@@ -54,3 +54,34 @@ export function accountErrorKey(status: number, code: string | null): MessageKey
   const key = apiErrorKey(status, code);
   return key === 'errors.rejected' ? 'errors.requestRejected' : key;
 }
+
+/** `400` of `POST /api/suggestions` (spec 5.8), each with its own text. */
+const SUGGESTION_ERRORS: Readonly<Record<string, MessageKey>> = {
+  'Suggestions.CredentialRequired': 'suggest.error.credential',
+  'Suggestions.InvalidCredential': 'suggest.error.credential',
+  'Suggestions.IdentityMismatch': 'suggest.error.identityMismatch',
+  'Suggestions.EmailUnverified': 'suggest.error.emailUnverified',
+  'Suggestions.ConsentRequired': 'suggest.error.consent',
+  'Suggestions.InvalidLanguage': 'suggest.error.language',
+  'Suggestions.TopicNotFound': 'suggest.error.topic',
+  'Suggestions.LevelNotFound': 'suggest.error.level',
+  'Suggestions.InvalidText': 'suggest.error.text',
+  'Suggestions.InvalidCode': 'suggest.error.code',
+  'Suggestions.InvalidOptions': 'suggest.error.options',
+  'Suggestions.InvalidCorrectCount': 'suggest.error.correctCount',
+  'Suggestions.InvalidExplanation': 'suggest.error.explanation',
+  'Suggestions.InvalidSourceUrl': 'suggest.error.sourceUrl',
+  'Suggestions.TooManyPending': 'suggest.error.tooManyPending',
+  'Suggestions.QueueFull': 'suggest.error.queueFull',
+};
+
+/**
+ * The text of a refused suggested question (spec 5.8): each refusal names what to fix. `null` for any other
+ * failure, which keeps the wording of {@link accountErrorKey}.
+ */
+export function suggestionRefusalKey(status: number, code: string | null): MessageKey | null {
+  if (status === 400 && code !== null && Object.hasOwn(SUGGESTION_ERRORS, code)) {
+    return SUGGESTION_ERRORS[code];
+  }
+  return status === 413 ? 'suggest.error.tooLarge' : null;
+}
