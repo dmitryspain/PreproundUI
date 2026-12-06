@@ -21,6 +21,8 @@ import {
   ReviewQuestion,
   SaveOutcome,
   SignIn,
+  SubmittedSuggestion,
+  SuggestionRequest,
   Test,
   TestRequest,
 } from './models';
@@ -104,6 +106,29 @@ interface SignInDto {
 interface AccountDto {
   createdAt: string;
   provider: string;
+  /** Absent in an API older than ADR 009. */
+  isAdmin?: boolean;
+}
+
+/** Body of `POST /api/suggestions` (spec 5.8). */
+interface SuggestionDto {
+  credential: string;
+  topicId: string;
+  levelId: string;
+  language: string;
+  text: string;
+  code: string | null;
+  options: { text: string; isCorrect: boolean }[];
+  explanation: string | null;
+  sourceUrl: string | null;
+  consent: boolean;
+}
+
+/** Answer of `POST /api/suggestions` (spec 5.8). */
+interface SubmittedSuggestionDto {
+  id: string;
+  status: string;
+  createdAt: string;
 }
 
 /** A result of the account (spec 5.6); `GET /api/me/results` sends it without `answers`. */
@@ -240,7 +265,11 @@ export class ApiService {
   /** Errors only with {@link ApiError}; `unauthorized` when the session is gone. */
   me(): Observable<Account> {
     return this.http.get<AccountDto>(`${this.baseUrl}/me`, { headers: this.bearer() }).pipe(
-      map((dto): Account => ({ createdAt: dto.createdAt, provider: dto.provider })),
+      map((dto): Account => ({
+        createdAt: dto.createdAt,
+        provider: dto.provider,
+        isAdmin: dto.isAdmin === true,
+      })),
       catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
     );
   }
@@ -326,6 +355,35 @@ export class ApiService {
       );
   }
 
+  /**
+   * Sends a suggested question for moderation (spec 5.8). Errors only with {@link ApiError}; its `code` tells
+   * which check failed, so the form can point at the field.
+   */
+  submitSuggestion(request: SuggestionRequest): Observable<SubmittedSuggestion> {
+    const body: SuggestionDto = {
+      credential: request.credential,
+      topicId: request.topicId,
+      levelId: request.levelId,
+      language: request.language,
+      text: request.text,
+      code: request.code,
+      options: request.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
+      explanation: request.explanation,
+      sourceUrl: request.sourceUrl,
+      consent: request.consent,
+    };
+    return this.http
+      .post<SubmittedSuggestionDto>(`${this.baseUrl}/suggestions`, body, { headers: this.bearer() })
+      .pipe(
+        map((dto): SubmittedSuggestion => ({
+          id: dto.id,
+          status: dto.status,
+          createdAt: isoUtc(dto.createdAt),
+        })),
+        catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+      );
+  }
+
   /** Clears the results and "already seen" of the account (spec 5.6). Errors only with {@link ApiError}. */
   clearAccountHistory(): Observable<void> {
     return this.http
@@ -364,11 +422,8 @@ function toApiError(
   keyOf: (status: number, code: string | null) => MessageKey = apiErrorKey,
 ): ApiError {
   if (error instanceof HttpErrorResponse) {
-    return new ApiError(
-      translate(keyOf(error.status, codeOf(error.error))),
-      error.status === 401,
-      error.status,
-    );
+    const code = codeOf(error.error);
+    return new ApiError(translate(keyOf(error.status, code)), error.status === 401, error.status, code);
   }
   // A body that does not match the contract.
   return new ApiError(translate('errors.server'));

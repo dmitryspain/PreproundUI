@@ -201,8 +201,12 @@ describe('ApiService.signInWithGoogle and account models', () => {
     const result = firstValueFrom(api.me());
     http
       .expectOne(`${baseUrl}/me`)
-      .flush({ createdAt: '2026-11-30T10:15:00+00:00', provider: 'google' });
-    expect(await result).toEqual({ createdAt: '2026-11-30T10:15:00+00:00', provider: 'google' });
+      .flush({ createdAt: '2026-11-30T10:15:00+00:00', provider: 'google', isAdmin: false });
+    expect(await result).toEqual({
+      createdAt: '2026-11-30T10:15:00+00:00',
+      provider: 'google',
+      isAdmin: false,
+    });
   });
 
   it('keeps GET /api/me/export as the server sent it', async () => {

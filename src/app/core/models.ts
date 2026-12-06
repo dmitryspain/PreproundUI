@@ -11,6 +11,8 @@ export class ApiError extends Error {
     message: string,
     readonly unauthorized = false,
     readonly status = 0,
+    /** `code` of the API's `{ code, message }`; null without one (ProblemDetails, no answer, another status). */
+    readonly code: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -31,6 +33,39 @@ export interface SignIn {
 export interface Account {
   createdAt: string;
   provider: string;
+  /** Moderates suggestions (ADR 009, section 5); false from an API without the field. */
+  isAdmin: boolean;
+}
+
+/** An option of a suggestion, in the order the person typed it. */
+export interface SuggestionOption {
+  text: string;
+  isCorrect: boolean;
+}
+
+/** Body of `POST /api/suggestions` (spec 5.8). The server takes the email only from `credential`. */
+export interface SuggestionRequest {
+  /** A fresh Google ID token, kept in memory only (ADR 009, section 4). */
+  credential: string;
+  topicId: string;
+  levelId: string;
+  /** The language of the interface (`uk` | `en`). */
+  language: string;
+  text: string;
+  code: string | null;
+  /** Exactly four, one to three of them correct. */
+  options: SuggestionOption[];
+  explanation: string | null;
+  sourceUrl: string | null;
+  consent: boolean;
+}
+
+/** Answer of `POST /api/suggestions` (spec 5.8). */
+export interface SubmittedSuggestion {
+  id: string;
+  status: string;
+  /** ISO 8601 in UTC. */
+  createdAt: string;
 }
 
 /** `GET /api/me/export` (spec 5.5) exactly as the server sent it: the file must keep every field of it. */
