@@ -9,6 +9,7 @@ import { MessageKey, translate } from './i18n/translate';
 import {
   Account,
   AccountExport,
+  AdminSuggestion,
   ApiError,
   ApiStatus,
   Catalog,
@@ -18,11 +19,14 @@ import {
   HistorySummary,
   Question,
   QuestionType,
+  RejectReason,
   ReviewQuestion,
   SaveOutcome,
   SignIn,
   SubmittedSuggestion,
   SuggestionRequest,
+  SuggestionStatus,
+  SuggestionTransition,
   Test,
   TestRequest,
 } from './models';
@@ -129,6 +133,38 @@ interface SubmittedSuggestionDto {
   id: string;
   status: string;
   createdAt: string;
+}
+
+/** A suggestion in `GET /api/admin/suggestions` (spec 5.9). */
+interface AdminSuggestionDto {
+  id: string;
+  createdAt: string;
+  status: string;
+  topicId: string;
+  levelId: string;
+  language: string;
+  text: string;
+  code: string | null;
+  options: { text: string; isCorrect: boolean }[];
+  explanation: string | null;
+  sourceUrl: string | null;
+  rejectReason: string | null;
+  reviewNote: string | null;
+  publishedQuestionId: string | null;
+  reviewedAt: string | null;
+  publishedAt: string | null;
+  mailPending: string | null;
+}
+
+/** Answer of `GET /api/admin/suggestions` (spec 5.9). */
+interface AdminSuggestionsDto {
+  suggestions: AdminSuggestionDto[];
+}
+
+/** Answer of a moderation action (spec 5.9). */
+interface SuggestionTransitionDto {
+  status: string;
+  mailSent: boolean;
 }
 
 /** A result of the account (spec 5.6); `GET /api/me/results` sends it without `answers`. */
@@ -384,11 +420,64 @@ export class ApiService {
       );
   }
 
+  /**
+   * Suggestions in one status for moderation, oldest first (spec 5.9). Errors only with {@link ApiError}:
+   * `403` for a session that is not an admin's.
+   */
+  adminSuggestions(status: SuggestionStatus = 'pending'): Observable<AdminSuggestion[]> {
+    return this.http
+      .get<AdminSuggestionsDto>(`${this.baseUrl}/admin/suggestions`, {
+        params: new HttpParams().set('status', status),
+        headers: this.bearer(),
+      })
+      .pipe(
+        map((dto) => dto.suggestions.map(toAdminSuggestion)),
+        catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+      );
+  }
+
+  /** pending → approved (spec 5.9). Errors only with {@link ApiError}; its `code` names the refusal. */
+  approveSuggestion(id: string): Observable<SuggestionTransition> {
+    return this.moderate(id, 'approve', {});
+  }
+
+  /** pending | approved → rejected with a reason and an optional note of up to 500 characters (spec 5.9). */
+  rejectSuggestion(id: string, reason: RejectReason, note: string | null = null): Observable<SuggestionTransition> {
+    return this.moderate(id, 'reject', note === null ? { reason } : { reason, note });
+  }
+
+  /** approved → published, once the question `questionId` is active in the catalog (spec 5.9). */
+  publishSuggestion(id: string, questionId: string): Observable<SuggestionTransition> {
+    return this.moderate(id, 'publish', { questionId });
+  }
+
+  /** Retries the letter that is still owed (spec 5.9). Errors only with {@link ApiError}. */
+  notifySuggestion(id: string): Observable<SuggestionTransition> {
+    return this.moderate(id, 'notify', {});
+  }
+
   /** Clears the results and "already seen" of the account (spec 5.6). Errors only with {@link ApiError}. */
   clearAccountHistory(): Observable<void> {
     return this.http
       .delete<void>(`${this.baseUrl}/me/results`, { headers: this.bearer() })
       .pipe(catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))));
+  }
+
+  /** One moderation action; `404` and `400` keep the API's `code` in the {@link ApiError}. */
+  private moderate(id: string, action: string, body: object): Observable<SuggestionTransition> {
+    return this.http
+      .post<SuggestionTransitionDto>(
+        `${this.baseUrl}/admin/suggestions/${encodeURIComponent(id)}/${action}`,
+        body,
+        { headers: this.bearer() },
+      )
+      .pipe(
+        map((dto): SuggestionTransition => ({
+          status: dto.status as SuggestionStatus,
+          mailSent: dto.mailSent === true,
+        })),
+        catchError((error: unknown) => throwError(() => toApiError(error, accountErrorKey))),
+      );
   }
 
   /**
@@ -520,6 +609,30 @@ function toHistorySummary(dto: ResultDto): HistorySummary {
       correct: topic.correct,
       total: topic.total,
     })),
+  };
+}
+
+/** Dates as the rest of the app keeps them (ending with `Z`). */
+function toAdminSuggestion(dto: AdminSuggestionDto): AdminSuggestion {
+  const date = (value: string | null): string | null => (value === null ? null : isoUtc(value));
+  return {
+    id: dto.id,
+    createdAt: isoUtc(dto.createdAt),
+    status: dto.status as SuggestionStatus,
+    topicId: dto.topicId,
+    levelId: dto.levelId,
+    language: dto.language,
+    text: dto.text,
+    code: dto.code,
+    options: dto.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
+    explanation: dto.explanation,
+    sourceUrl: dto.sourceUrl,
+    rejectReason: dto.rejectReason as RejectReason | null,
+    reviewNote: dto.reviewNote,
+    publishedQuestionId: dto.publishedQuestionId,
+    reviewedAt: date(dto.reviewedAt),
+    publishedAt: date(dto.publishedAt),
+    mailPending: dto.mailPending as SuggestionStatus | null,
   };
 }
 

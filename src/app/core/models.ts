@@ -68,6 +68,44 @@ export interface SubmittedSuggestion {
   createdAt: string;
 }
 
+/** Moderation states of a suggestion (ADR 009, section 6). */
+export type SuggestionStatus = 'pending' | 'approved' | 'rejected' | 'published';
+
+/** Why a suggestion was rejected; the letter names the reason (spec 5.9). */
+export type RejectReason = 'duplicate' | 'incorrect' | 'unclear' | 'off-topic' | 'other';
+
+/** A suggestion in `GET /api/admin/suggestions` (spec 5.9); the email never leaves the server. */
+export interface AdminSuggestion {
+  id: string;
+  /** ISO 8601 in UTC. */
+  createdAt: string;
+  status: SuggestionStatus;
+  topicId: string;
+  levelId: string;
+  /** The language the person wrote in (`uk` | `en`). */
+  language: string;
+  text: string;
+  code: string | null;
+  options: SuggestionOption[];
+  explanation: string | null;
+  sourceUrl: string | null;
+  rejectReason: RejectReason | null;
+  reviewNote: string | null;
+  publishedQuestionId: string | null;
+  /** ISO 8601 in UTC. */
+  reviewedAt: string | null;
+  /** ISO 8601 in UTC. */
+  publishedAt: string | null;
+  /** The status whose letter is still owed, or `null`. */
+  mailPending: SuggestionStatus | null;
+}
+
+/** Answer of a moderation action (spec 5.9); `mailSent: false` leaves the letter owed for `notify`. */
+export interface SuggestionTransition {
+  status: SuggestionStatus;
+  mailSent: boolean;
+}
+
 /** `GET /api/me/export` (spec 5.5) exactly as the server sent it: the file must keep every field of it. */
 export type AccountExport = Readonly<Record<string, unknown>>;
 
