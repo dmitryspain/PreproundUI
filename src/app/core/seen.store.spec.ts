@@ -100,6 +100,37 @@ describe('SeenStore', () => {
     expect(JSON.parse(items.get(SEEN_KEY)!)).toEqual({ a: ['a2'] });
   });
 
+  it('addTest starts a new round of a topic that gives a seen question again, other topics just grow', () => {
+    storage.values.set(SEEN_KEY, { a: ['a1', 'a2', 'a3'], b: ['b1'], c: ['c1'] });
+
+    expect(
+      seen.addTest([
+        { id: 'a3', topicId: 'a' },
+        { id: 'a4', topicId: 'a' },
+        { id: 'b2', topicId: 'b' },
+      ]),
+    ).toBe(true);
+
+    // a3 was seen already, so topic a ran out: its round restarts with this test; c is not in the test and stays.
+    expect(storage.values.get(SEEN_KEY)).toEqual({ b: ['b1', 'b2'], c: ['c1'], a: ['a3', 'a4'] });
+  });
+
+  it('addTest without a seen question only adds, as add does', () => {
+    storage.values.set(SEEN_KEY, { a: ['a1'] });
+
+    seen.addTest([{ id: 'a2', topicId: 'a' }]);
+
+    expect(storage.values.get(SEEN_KEY)).toEqual({ a: ['a1', 'a2'] });
+  });
+
+  it('addTest reports false and keeps the old record when storage did not take it', () => {
+    storage.values.set(SEEN_KEY, { a: ['a1'] });
+    storage.failSet = true;
+
+    expect(seen.addTest([{ id: 'a1', topicId: 'a' }])).toBe(false);
+    expect(storage.values.get(SEEN_KEY)).toEqual({ a: ['a1'] });
+  });
+
   it('add reports false when storage did not take it', () => {
     storage.failSet = true;
 

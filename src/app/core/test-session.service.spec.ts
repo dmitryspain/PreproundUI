@@ -252,6 +252,16 @@ describe('TestSessionService.finish', () => {
     expect(service.saveFailed()).toBe(false);
   });
 
+  it('a topic that gives a seen question again starts a new round of "already seen" on finish', async () => {
+    // The test has q1, q3 of topic a and q2 of b; q1 was seen, so a ran out of unseen questions.
+    storage.values.set('prepround.seen.v1', { a: ['q1', 'q9'], b: ['q8'] });
+    await service.start(SETUP, FIELD);
+
+    await service.finish({});
+
+    expect(storage.values.get('prepround.seen.v1')).toEqual({ b: ['q8', 'q2'], a: ['q1', 'q3'] });
+  });
+
   it('a second finish adds no second history entry', async () => {
     await service.start(SETUP, FIELD);
     await service.finish({});

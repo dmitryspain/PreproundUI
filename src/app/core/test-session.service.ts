@@ -134,8 +134,8 @@ export class TestSessionService {
     if (this.auth.session() !== null) {
       this.historyFailed.set(!this.accountHistory.enqueue(entry, test.questions));
     } else {
-      // Every question of the test was shown, answered or not (spec 3.5).
-      this.seen.add(test.questions);
+      // Every question of the test was shown, answered or not; a topic that ran out starts a new round (spec 3.5).
+      this.seen.addTest(test.questions);
       this.historyFailed.set(!this.history.add(entry));
     }
     await this.router.navigate(['/result']);

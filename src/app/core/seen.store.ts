@@ -23,20 +23,23 @@ export class SeenStore {
 
   /** Adds the questions under their topics, skipping ids already kept; `false` when storage did not take it. */
   add(questions: readonly Pick<Question, 'id' | 'topicId'>[]): boolean {
+    return this.write(this.read(), questions);
+  }
+
+  /**
+   * Marks the questions of a finished test seen (spec 3.5). The server gives a seen question only when its topic has
+   * no unseen ones left, so a topic with one among them has finished its round: its seen questions are replaced by
+   * this test's, and the next round starts with them. Other topics just grow, as with {@link add}.
+   */
+  addTest(questions: readonly Pick<Question, 'id' | 'topicId'>[]): boolean {
     const seen = this.read();
-    const sets = new Map(Object.entries(seen).map(([topicId, ids]) => [topicId, new Set(ids)]));
-    for (const question of questions) {
-      let ids = sets.get(question.topicId);
-      if (!ids) {
-        ids = new Set();
-        sets.set(question.topicId, ids);
-      }
-      ids.add(question.id);
-    }
-    return this.storage.set(
-      SEEN_KEY,
-      Object.fromEntries([...sets].map(([topicId, ids]) => [topicId, [...ids]])),
+    const finished = new Set(
+      questions
+        .filter((question) => (seen[question.topicId] ?? []).includes(question.id))
+        .map((question) => question.topicId),
     );
+    const rest = Object.fromEntries(Object.entries(seen).filter(([topicId]) => !finished.has(topicId)));
+    return this.write(rest, questions);
   }
 
   /** Every id kept, of all topics, each once. */
@@ -60,6 +63,24 @@ export class SeenStore {
     }
     return this.storage.set(SEEN_KEY, Object.fromEntries(rest));
   }
+
+  /** Writes `seen` with the questions added under their topics, skipping ids already kept. */
+  private write(seen: SeenByTopic, questions: readonly Pick<Question, 'id' | 'topicId'>[]): boolean {
+    const sets = new Map(Object.entries(seen).map(([topicId, ids]) => [topicId, new Set(ids)]));
+    for (const question of questions) {
+      let ids = sets.get(question.topicId);
+      if (!ids) {
+        ids = new Set();
+        sets.set(question.topicId, ids);
+      }
+      ids.add(question.id);
+    }
+    return this.storage.set(
+      SEEN_KEY,
+      Object.fromEntries([...sets].map(([topicId, ids]) => [topicId, [...ids]])),
+    );
+  }
+
 
   /** Anything but an object of string lists counts as nothing seen: a broken record must not break a test. */
   private read(): SeenByTopic {
