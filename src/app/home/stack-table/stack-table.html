@@ -20,7 +20,12 @@
             <span class="cell-row" aria-hidden="true">
               <span class="cell-name">{{ cell.stack.title }}</span>
               @if (cell.stack.icon; as icon) {
-                <span class="logo" [style.mask-image]="iconMask(icon)"></span>
+                <span
+                  class="logo"
+                  [class.own-colours]="ownColours(icon)"
+                  [style.mask-image]="ownColours(icon) ? null : iconUrl(icon)"
+                  [style.background-image]="ownColours(icon) ? iconUrl(icon) : null"
+                ></span>
               }
             </span>
           </button>
@@ -85,7 +90,12 @@
         >
           <span class="topic-mark" aria-hidden="true">
             @if (line.topic.icon; as icon) {
-              <span class="logo" [style.mask-image]="iconMask(icon)"></span>
+              <span
+                  class="logo"
+                  [class.own-colours]="ownColours(icon)"
+                  [style.mask-image]="ownColours(icon) ? null : iconUrl(icon)"
+                  [style.background-image]="ownColours(icon) ? iconUrl(icon) : null"
+                ></span>
             } @else {
               <span class="marker"></span>
             }

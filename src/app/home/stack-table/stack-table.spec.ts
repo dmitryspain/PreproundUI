@@ -165,6 +165,27 @@ describe('StackTable', () => {
     ]);
   });
 
+  it('draws a `…color` logo as an image in its own colours instead of a theme mask', async () => {
+    const base = field();
+    const [first, ...rest] = base.directions;
+    const [one, ...others] = first.stacks;
+    const fixture = TestBed.createComponent(StackTable);
+    fixture.componentRef.setInput('field', {
+      ...base,
+      directions: [{ ...first, stacks: [{ ...one, icon: 'brandcolor' }, ...others] }, ...rest],
+    });
+    fixture.componentRef.setInput('stackId', null);
+    await fixture.whenStable();
+
+    const [coloured, , themed] = cells(fixture).map((button) => button.querySelector<HTMLElement>('.logo'));
+    expect(coloured!.classList.contains('own-colours')).toBe(true);
+    expect(mask(coloured)).toBe('');
+    expect(coloured!.style.backgroundImage.replace(/"/g, '')).toBe('url(tech/brandcolor.svg)');
+    expect(themed!.classList.contains('own-colours')).toBe(false);
+    expect(mask(themed)).toBe('url(tech/three.svg)');
+    expect(themed!.style.backgroundImage).toBe('');
+  });
+
   it('selects the form stack at first, the first stack without one, and follows the form', async () => {
     const fixture = await render('st-3');
     expect(pressed(fixture)).toEqual(['false', 'false', 'true']);

@@ -83,8 +83,13 @@ export class StackTable {
   }
 
   /** Inline, so the URL resolves against the document: `tech/` is served from `public/`. */
-  protected iconMask(slug: string): string {
+  protected iconUrl(slug: string): string {
     return `url(tech/${slug}.svg)`;
+  }
+
+  /** A slug ending in `color` names a logo kept in its brand colours: drawn as an image, not a theme mask. */
+  protected ownColours(slug: string): boolean {
+    return slug.endsWith('color');
   }
 }
 

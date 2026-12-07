@@ -117,6 +117,14 @@
   mask-position: center;
   mask-repeat: no-repeat;
   mask-size: contain;
+
+  // Brand colours of its own (slug `…color`): the file is the picture, the theme does not tint it.
+  &.own-colours {
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
 }
 
 // A wide table: eight cells a row, so the whole table fits a laptop screen. A short last row just ends: no empty places.
