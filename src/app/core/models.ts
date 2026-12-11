@@ -326,3 +326,47 @@ export type HistorySummary = Omit<HistoryEntry, 'answers'>;
  * `rejected` for good by the server, `unauthorized` (the session is gone), or `retry` later.
  */
 export type SaveOutcome = 'saved' | 'rejected' | 'unauthorized' | 'retry';
+
+/** An article of the theory list (spec 5.10): what the list shows, without the sections. */
+export interface TheoryArticleSummary {
+  id: string;
+  fieldId: string;
+  topicId: string;
+  /** Position among the topic's articles; the list is already in the server's order. */
+  order: number;
+  title: string;
+  summary: string;
+  /** Levels of the sections in scale order, each once. */
+  levelIds: string[];
+  /** For the language on screen. */
+  readingMinutes: number;
+  /** ISO 8601 in UTC (ends with `Z`, as the rest of the app keeps dates). */
+  updatedAt: string;
+}
+
+/** One theory article (spec 5.10), in the language on screen. */
+export interface TheoryArticle extends TheoryArticleSummary {
+  /** In file order. */
+  sections: TheorySection[];
+  /** Links to the official documentation in file order; the same in every language. */
+  sources: string[];
+}
+
+export interface TheorySection {
+  id: string;
+  levelId: string;
+  title: string;
+  blocks: TheoryBlock[];
+  /** What is asked about the section at an interview. */
+  interview: string[];
+}
+
+/** A block of a section, told apart by `type`; texts may hold inline code in backticks, as questions do. */
+export type TheoryBlock =
+  | { type: 'paragraph'; text: string }
+  | { type: 'heading'; text: string }
+  | { type: 'code'; lang: string; source: string }
+  | { type: 'list'; items: string[] }
+  | { type: 'callout'; kind: TheoryCalloutKind; text: string };
+
+export type TheoryCalloutKind = 'note' | 'warning';

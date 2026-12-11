@@ -55,6 +55,19 @@ export function accountErrorKey(status: number, code: string | null): MessageKey
   return key === 'errors.rejected' ? 'errors.requestRejected' : key;
 }
 
+/** The code of the theory article request for an article that is not there in the language on screen (spec 5.10). */
+export const THEORY_NOT_FOUND = 'Theory.NotFound';
+
+/**
+ * The same for theory (spec 5.10): `404 Theory.NotFound` has a text of its own, so the page can say "no such
+ * article" instead of a server failure.
+ */
+export function theoryErrorKey(status: number, code: string | null): MessageKey {
+  return status === 404 && code === THEORY_NOT_FOUND
+    ? 'errors.theoryNotFound'
+    : accountErrorKey(status, code);
+}
+
 /** `400` of `POST /api/suggestions` (spec 5.8), each with its own text. */
 const SUGGESTION_ERRORS: Readonly<Record<string, MessageKey>> = {
   'Suggestions.CredentialRequired': 'suggest.error.credential',

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { AuthStore } from './auth.store';
 import { API_BASE_URL } from './config';
-import { accountErrorKey, apiErrorKey } from './i18n/errors';
+import { THEORY_NOT_FOUND, accountErrorKey, apiErrorKey, theoryErrorKey } from './i18n/errors';
 import { I18n } from './i18n/i18n.service';
 import { MessageKey, translate } from './i18n/translate';
 import {
@@ -29,6 +29,10 @@ import {
   SuggestionTransition,
   Test,
   TestRequest,
+  TheoryArticle,
+  TheoryArticleSummary,
+  TheoryBlock,
+  TheorySection,
 } from './models';
 
 // DTOs are the wire format of the API (spec, section 5). They stay private to this file,
@@ -199,6 +203,46 @@ interface SaveResultsDto {
 /** Body of `POST /api/me/seen` (spec 5.6). */
 interface SaveSeenDto {
   questionIds: string[];
+}
+
+/** An article in `GET /api/theory` (spec 5.10). */
+interface TheoryArticleSummaryDto {
+  id: string;
+  fieldId: string;
+  topicId: string;
+  order: number;
+  title: string;
+  summary: string;
+  levelIds: string[];
+  readingMinutes: number;
+  updatedAt: string;
+}
+
+/** Answer of `GET /api/theory` (spec 5.10). */
+interface TheoryListDto {
+  articles: TheoryArticleSummaryDto[];
+}
+
+/** A block carries `type` and only the fields of its type (spec 5.10). */
+interface TheoryBlockDto {
+  type: string;
+  text?: string;
+  kind?: string;
+  lang?: string;
+  source?: string;
+  items?: string[];
+}
+
+/** Answer of `GET /api/theory/{id}` (spec 5.10). */
+interface TheoryArticleDto extends TheoryArticleSummaryDto {
+  sections: {
+    id: string;
+    levelId: string;
+    title: string;
+    blocks: TheoryBlockDto[];
+    interview: string[];
+  }[];
+  sources: string[];
 }
 
 /** The only place that talks to the API over HTTP. */
@@ -456,6 +500,34 @@ export class ApiService {
     return this.moderate(id, 'notify', {});
   }
 
+  /**
+   * Theory articles that have a text in the language on screen, in the server's order (spec 5.10).
+   * Errors only with {@link ApiError}.
+   */
+  theory(): Observable<TheoryArticleSummary[]> {
+    return this.http
+      .get<TheoryListDto>(`${this.baseUrl}/theory`, { params: this.contentParams() })
+      .pipe(
+        map((dto) => dto.articles.map(toTheorySummary)),
+        catchError((error: unknown) => throwError(() => toApiError(error, theoryErrorKey))),
+      );
+  }
+
+  /**
+   * One article in the language on screen (spec 5.10). Errors only with {@link ApiError}; an article that is not
+   * there in this language is the `404` of {@link isTheoryNotFound}, with its own text.
+   */
+  theoryArticle(id: string): Observable<TheoryArticle> {
+    return this.http
+      .get<TheoryArticleDto>(`${this.baseUrl}/theory/${encodeURIComponent(id)}`, {
+        params: this.contentParams(),
+      })
+      .pipe(
+        map(toTheoryArticle),
+        catchError((error: unknown) => throwError(() => toApiError(error, theoryErrorKey))),
+      );
+  }
+
   /** Clears the results and "already seen" of the account (spec 5.6). Errors only with {@link ApiError}. */
   clearAccountHistory(): Observable<void> {
     return this.http
@@ -503,6 +575,11 @@ export class ApiService {
 /** Text for the user from any error, so a page never shows an empty or `undefined` message. */
 export function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : translate('errors.server');
+}
+
+/** The article asked for is not there in the language on screen (spec 5.10), as opposed to a failed request. */
+export function isTheoryNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404 && error.code === THEORY_NOT_FOUND;
 }
 
 /** Worded in the language on screen at the moment of the error. */
@@ -686,4 +763,53 @@ function toQuestion(dto: QuestionDto): Question {
     explanation: dto.explanation,
     sources: Array.isArray(dto.sources) ? [...dto.sources] : [],
   };
+}
+
+function toTheorySummary(dto: TheoryArticleSummaryDto): TheoryArticleSummary {
+  return {
+    id: dto.id,
+    fieldId: dto.fieldId,
+    topicId: dto.topicId,
+    order: dto.order,
+    title: dto.title,
+    summary: dto.summary,
+    levelIds: [...dto.levelIds],
+    readingMinutes: dto.readingMinutes,
+    updatedAt: isoUtc(dto.updatedAt),
+  };
+}
+
+function toTheoryArticle(dto: TheoryArticleDto): TheoryArticle {
+  return {
+    ...toTheorySummary(dto),
+    sections: dto.sections.map((section): TheorySection => ({
+      id: section.id,
+      levelId: section.levelId,
+      title: section.title,
+      blocks: section.blocks.map(toTheoryBlock).filter((block) => block !== null),
+      interview: [...section.interview],
+    })),
+    sources: [...dto.sources],
+  };
+}
+
+/** A block of a type this client does not know (a newer API) is left out rather than shown empty. */
+function toTheoryBlock(dto: TheoryBlockDto): TheoryBlock | null {
+  switch (dto.type) {
+    case 'paragraph':
+    case 'heading':
+      return { type: dto.type, text: dto.text ?? '' };
+    case 'code':
+      return { type: 'code', lang: dto.lang ?? '', source: dto.source ?? '' };
+    case 'list':
+      return { type: 'list', items: [...(dto.items ?? [])] };
+    case 'callout':
+      return {
+        type: 'callout',
+        kind: dto.kind === 'warning' ? 'warning' : 'note',
+        text: dto.text ?? '',
+      };
+    default:
+      return null;
+  }
 }

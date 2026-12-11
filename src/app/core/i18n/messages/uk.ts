@@ -394,6 +394,7 @@ export const uk = {
   'errors.sessionEnded': 'Сесія закінчилась, увійдіть знову.',
   'errors.signInRejected': 'Google не підтвердив вхід, спробуйте ще раз.',
   'errors.signInDisabled': 'Вхід тимчасово недоступний.',
+  'errors.theoryNotFound': 'Такої статті немає.',
 } satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof uk;

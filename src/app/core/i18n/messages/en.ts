@@ -392,4 +392,5 @@ export const en: Record<MessageKey, Message> = {
   'errors.sessionEnded': 'Your session has ended. Please sign in again.',
   'errors.signInRejected': 'Google did not confirm the sign-in. Please try again.',
   'errors.signInDisabled': 'Sign-in is temporarily unavailable.',
+  'errors.theoryNotFound': 'There is no such article.',
 };
