@@ -130,6 +130,11 @@
   transform: rotate(-45deg);
 }
 
+// A book does not spin: it only grows a little.
+.nav-theory:hover svg {
+  transform: scale(1.12);
+}
+
 // As wide as the header; each page narrows itself to the reading column (`--content-max-width`) where it needs to.
 .content {
   flex: 1;

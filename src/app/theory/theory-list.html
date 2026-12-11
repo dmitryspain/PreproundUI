@@ -1,0 +1,50 @@
+<header class="head">
+  <p class="eyebrow">{{ 'nav.theory' | t }}</p>
+  <h1 class="page-title">{{ 'theory.title' | t }}</h1>
+</header>
+
+@if (error(); as message) {
+  <div class="callout error" role="alert">
+    <p>{{ message }}</p>
+  </div>
+  <button type="button" class="btn btn-primary retry" (click)="retry()">
+    {{ 'theory.retry' | t }}
+  </button>
+} @else if (groups(); as groups) {
+  @for (group of groups; track group.topic.id) {
+    <section class="card topic" [attr.aria-labelledby]="'theory-topic-' + group.topic.id">
+      <h2 class="card-title topic-title" [id]="'theory-topic-' + group.topic.id">
+        @if (group.topic.icon; as icon) {
+          <span
+            class="logo"
+            aria-hidden="true"
+            [class.own-colours]="ownColours(icon)"
+            [style.mask-image]="ownColours(icon) ? null : iconUrl(icon)"
+            [style.background-image]="ownColours(icon) ? iconUrl(icon) : null"
+          ></span>
+        }
+        {{ group.topic.title }}
+      </h2>
+      <ul class="articles">
+        @for (article of group.articles; track article.id) {
+          <li>
+            <a class="article" [routerLink]="['/theory', article.id]">
+              <span class="article-title">{{ article.title }}</span>
+              <span class="article-summary">{{ article.summary }}</span>
+              <span class="article-meta muted">
+                {{ 'theory.minutes' | t: { n: article.minutes } }}
+                @if (article.levels) {
+                  · {{ article.levels }}
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="card muted empty">{{ 'theory.empty' | t }}</p>
+  }
+} @else {
+  <p class="muted" role="status">{{ 'common.loading' | t }}</p>
+}

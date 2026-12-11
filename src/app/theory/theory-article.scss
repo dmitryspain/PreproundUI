@@ -1,0 +1,137 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  // The reading column inside the wide shell.
+  width: 100%;
+  min-width: 0;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  overflow-wrap: anywhere;
+}
+
+.back {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.summary {
+  color: var(--ink-2);
+}
+
+.meta {
+  font-size: var(--fs-sm);
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.filter-label {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.toc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-inline-start: var(--sp-5);
+  list-style: decimal;
+  overflow-wrap: anywhere;
+}
+
+.hidden-count {
+  font-size: var(--fs-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.section-title {
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+  // A section opened by its anchor stops below the sticky header.
+  scroll-margin-top: calc(var(--header-h) + var(--sp-4));
+}
+
+.block-heading,
+.interview-title {
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+
+.block-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-inline-start: var(--sp-5);
+  list-style: disc;
+}
+
+.interview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+}
+
+.sources,
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+
+  a {
+    // Anchors the absolutely positioned hidden text, so it cannot widen the page.
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}

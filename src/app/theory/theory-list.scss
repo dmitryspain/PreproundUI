@@ -1,0 +1,83 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  // The reading column inside the wide shell.
+  width: 100%;
+  max-width: calc(var(--content-max-width) - 2 * var(--space-page));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.topic-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+
+  // Brand colours of its own (slug `…color`): the file is the picture, the theme does not tint it.
+  &.own-colours {
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
+}
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+// The whole article is the tap target.
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color var(--dur-1) var(--ease);
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+.article-title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.article-meta {
+  font-size: var(--fs-sm);
+}

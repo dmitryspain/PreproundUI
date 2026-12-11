@@ -25,6 +25,15 @@ export const SUGGESTIONS_ENABLED = new InjectionToken<boolean>('SUGGESTIONS_ENAB
   factory: () => environment.suggestionsEnabled,
 });
 
+/**
+ * Whether the theory pages exist (ADR 010, spec 3.11). Off, `/theory*` leads home and the header has no link,
+ * so production can wait for its articles. Code reads it only through this token.
+ */
+export const THEORY_ENABLED = new InjectionToken<boolean>('THEORY_ENABLED', {
+  providedIn: 'root',
+  factory: () => environment.theoryEnabled,
+});
+
 /** Where to write about the data (`/privacy`). The single place to change once there is a mailbox on the domain. */
 export const CONTACT_EMAIL = 'prepround.app@gmail.com';
 

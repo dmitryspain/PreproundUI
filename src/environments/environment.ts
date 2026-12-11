@@ -12,4 +12,6 @@ export const environment = {
   // The suggestion form (ADR 009, spec 3.9). Off: only an admin sees it, so the owner can try it before it opens.
   // Read only through SUGGESTIONS_ENABLED.
   suggestionsEnabled: true,
+  // Theory pages (ADR 010, spec 3.11). Read only through THEORY_ENABLED.
+  theoryEnabled: true,
 };

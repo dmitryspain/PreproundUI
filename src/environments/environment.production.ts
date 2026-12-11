@@ -13,4 +13,6 @@ export const environment = {
   // The suggestion form (ADR 009, spec 3.9). Off: only an admin sees it, so the owner can try it in production
   // before it opens to everyone (PRP-079). Read only through SUGGESTIONS_ENABLED.
   suggestionsEnabled: false,
+  // Theory pages (ADR 010, spec 3.11). PRP-092 turns them on after the prod import. Read only through THEORY_ENABLED.
+  theoryEnabled: false,
 };

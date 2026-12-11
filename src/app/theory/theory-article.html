@@ -1,0 +1,143 @@
+@switch (load().kind) {
+  @case ('loading') {
+    <p class="muted" role="status">{{ 'common.loading' | t }}</p>
+  }
+  @case ('missing') {
+    <div class="card missing">
+      <p>{{ 'theory.notFound' | t }}</p>
+      <a class="btn btn-primary" routerLink="/theory">{{ 'theory.all' | t }}</a>
+    </div>
+  }
+  @case ('failed') {
+    <div class="callout error" role="alert">
+      <p>{{ failure() }}</p>
+    </div>
+    <button type="button" class="btn btn-primary retry" (click)="retry()">
+      {{ 'theory.retry' | t }}
+    </button>
+  }
+}
+
+@if (article(); as article) {
+  <header class="head">
+    <a class="eyebrow back" routerLink="/theory">{{ 'nav.theory' | t }}</a>
+    <h1 class="page-title">{{ article.title }}</h1>
+    <p class="summary">{{ article.summary }}</p>
+    <p class="muted meta">
+      {{ 'theory.minutes' | t: { n: article.readingMinutes } }} ·
+      {{ 'theory.updated' | t: { date: updated() } }}
+    </p>
+  </header>
+
+  @if (levels().length > 0) {
+    <div class="filter" role="group" [attr.aria-label]="'theory.upTo' | t">
+      <span class="filter-label">{{ 'theory.upTo' | t }}:</span>
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="upTo() === null"
+        (click)="upTo.set(null)"
+      >
+        {{ 'theory.allLevels' | t }}
+      </button>
+      @for (level of levels(); track level.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="upTo() === level.id"
+          (click)="upTo.set(level.id)"
+        >
+          {{ level.title }}
+        </button>
+      }
+    </div>
+  }
+
+  <nav class="card toc" aria-labelledby="theory-contents">
+    <h2 class="card-title" id="theory-contents">{{ 'theory.contents' | t }}</h2>
+    <ol class="toc-list">
+      @for (section of sections(); track section.id) {
+        <li>
+          <a [href]="sectionHref(section.id)" (click)="goTo($event, section.id)">{{
+            section.title
+          }}</a>
+        </li>
+      }
+    </ol>
+    @if (hidden() > 0) {
+      <p class="muted hidden-count">{{ hidden() | tp: 'theory.hidden' }}</p>
+    }
+  </nav>
+
+  @for (section of sections(); track section.id) {
+    <section class="card section">
+      <div class="section-head">
+        <span class="pill level">{{ levelTitle(section.levelId) }}</span>
+        <h2 class="section-title" [id]="section.id">{{ section.title }}</h2>
+      </div>
+
+      @for (block of section.blocks; track $index) {
+        @if (block.type === 'heading') {
+          <h3 class="block-heading">{{ block.text }}</h3>
+        } @else if (block.type === 'paragraph') {
+          <p class="content-text" [innerHTML]="block.text | contentText"></p>
+        } @else if (block.type === 'list') {
+          <ul class="block-list">
+            @for (item of block.items; track $index) {
+              <li class="content-text" [innerHTML]="item | contentText"></li>
+            }
+          </ul>
+        } @else if (block.type === 'callout') {
+          <aside
+            class="callout"
+            [class.note]="block.kind === 'note'"
+            [class.warn]="block.kind === 'warning'"
+          >
+            <p class="content-text" [innerHTML]="block.text | contentText"></p>
+          </aside>
+        } @else if (block.type === 'code') {
+          <pre class="code"><code>{{ block.source }}</code></pre>
+        }
+      }
+
+      @if (section.interview.length > 0) {
+        <div class="interview">
+          <h3 class="interview-title">{{ 'theory.interview' | t }}</h3>
+          <ul class="block-list">
+            @for (item of section.interview; track $index) {
+              <li class="content-text" [innerHTML]="item | contentText"></li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
+
+  @if (sources().length > 0) {
+    <section class="card" aria-labelledby="theory-sources">
+      <h2 class="card-title" id="theory-sources">{{ 'theory.sources' | t }}</h2>
+      <ul class="sources">
+        @for (link of sources(); track link.href) {
+          <li>
+            <a [href]="link.href" target="_blank" rel="noopener noreferrer"
+              >{{ link.host }} <span class="sr-only">{{ 'common.opensInNewTab' | t }}</span></a
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (others().length > 0) {
+    <section class="card" aria-labelledby="theory-more">
+      <h2 class="card-title" id="theory-more">{{ 'theory.more' | t }}</h2>
+      <ul class="others">
+        @for (other of others(); track other.id) {
+          <li>
+            <a [routerLink]="['/theory', other.id]">{{ other.title }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

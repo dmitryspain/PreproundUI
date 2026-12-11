@@ -3,6 +3,7 @@ import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router'
 import { map, take } from 'rxjs';
 import { AccountHistoryService } from './core/account-history.service';
 import { AuthStore } from './core/auth.store';
+import { THEORY_ENABLED } from './core/config';
 import { HistoryStore } from './core/history.store';
 import { SuggestAccess } from './core/suggest-access';
 import { TestSessionService } from './core/test-session.service';
@@ -78,6 +79,10 @@ const adminOnly: CanActivateFn = () => {
     .then((allowed) => allowed || router.createUrlTree(['/']));
 };
 
+/** Theory exists only where the build turns it on (spec 3.11); otherwise its addresses lead home. */
+const theoryEnabled: CanActivateFn = () =>
+  inject(THEORY_ENABLED) || inject(Router).createUrlTree(['/']);
+
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'setup', component: Setup },
@@ -97,6 +102,17 @@ export const routes: Routes = [
     path: 'admin',
     loadComponent: () => import('./admin/admin').then((module) => module.Admin),
     canActivate: [adminOnly],
+  },
+  {
+    path: 'theory',
+    loadComponent: () => import('./theory/theory-list').then((module) => module.TheoryList),
+    canActivate: [theoryEnabled],
+  },
+  {
+    path: 'theory/:id',
+    loadComponent: () =>
+      import('./theory/theory-article').then((module) => module.TheoryArticlePage),
+    canActivate: [theoryEnabled],
   },
   { path: '**', redirectTo: '' },
 ];

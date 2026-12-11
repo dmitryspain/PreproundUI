@@ -8,6 +8,7 @@ export const en: Record<MessageKey, Message> = {
   'common.opensInNewTab': '(opens in a new tab)',
   'nav.settings': 'Settings',
   'nav.history': 'History',
+  'nav.theory': 'Theory',
   'nav.privacy': 'Privacy',
   'nav.signIn': 'Sign in',
   'nav.account': 'Account',
@@ -380,6 +381,25 @@ export const en: Record<MessageKey, Message> = {
   'accent.amber': 'Amber',
   'accent.coral': 'Coral',
   'accent.raspberry': 'Raspberry',
+
+  /* ---- /theory and /theory/:id (spec 3.11) ---- */
+  'theory.title': 'Theory by topic',
+  'theory.empty': 'There is no theory in this language yet.',
+  'theory.minutes': '{n} min',
+  'theory.updated': 'Updated {date}',
+  'theory.contents': 'Contents',
+  'theory.upTo': 'Up to level',
+  'theory.allLevels': 'all',
+  'theory.hidden': {
+    one: '{n} section of a higher level is hidden.',
+    other: '{n} sections of a higher level are hidden.',
+  },
+  'theory.interview': 'Asked at interviews',
+  'theory.sources': 'Sources',
+  'theory.more': 'More on this topic',
+  'theory.notFound': 'This article is not available in this language.',
+  'theory.all': 'All theory',
+  'theory.retry': 'Try again',
 
   /* ---- API errors, by status and code (i18n/errors.ts) ---- */
   'errors.catalogChanged':

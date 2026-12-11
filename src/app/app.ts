@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountHistoryService } from './core/account-history.service';
+import { THEORY_ENABLED } from './core/config';
 import { TPipe } from './core/i18n/pipes';
 import { keepApiAwake } from './core/keep-alive';
 import { PrefsService } from './core/prefs.service';
@@ -18,6 +19,7 @@ import { LanguageSwitch } from './shared/language-switch/language-switch';
 export class App {
   protected readonly sessions = inject(TestSessionService);
   protected readonly suggest = inject(SuggestAccess);
+  protected readonly theoryEnabled = inject(THEORY_ENABLED);
 
   constructor() {
     // Created with the shell, so the chosen theme, accent and language apply on every route, not only on /settings.

@@ -11,6 +11,7 @@ export const uk = {
   'common.opensInNewTab': '(відкривається в новій вкладці)',
   'nav.settings': 'Налаштування',
   'nav.history': 'Історія',
+  'nav.theory': 'Теорія',
   'nav.privacy': 'Конфіденційність',
   'nav.signIn': 'Увійти',
   'nav.account': 'Акаунт',
@@ -383,6 +384,27 @@ export const uk = {
   'accent.amber': 'Бурштин',
   'accent.coral': 'Кораловий',
   'accent.raspberry': 'Малиновий',
+
+  /* ---- /theory and /theory/:id (spec 3.11) ---- */
+  'theory.title': 'Теорія за темами',
+  'theory.empty': 'Теорії цією мовою ще немає.',
+  'theory.minutes': '{n} хв',
+  'theory.updated': 'Оновлено {date}',
+  'theory.contents': 'Зміст',
+  'theory.upTo': 'До рівня',
+  'theory.allLevels': 'усі',
+  'theory.hidden': {
+    one: 'Приховано {n} розділ вищого рівня.',
+    few: 'Приховано {n} розділи вищого рівня.',
+    many: 'Приховано {n} розділів вищого рівня.',
+    other: 'Приховано {n} розділу вищого рівня.',
+  },
+  'theory.interview': 'Що питають на співбесіді',
+  'theory.sources': 'Джерела',
+  'theory.more': 'Інші статті теми',
+  'theory.notFound': 'Статті немає цією мовою.',
+  'theory.all': 'Уся теорія',
+  'theory.retry': 'Спробувати ще',
 
   /* ---- API errors, by status and code (i18n/errors.ts) ---- */
   'errors.catalogChanged': 'Каталог оновився. Оновіть сторінку й перевірте розподіл.',

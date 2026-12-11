@@ -4,7 +4,8 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { TestSessionService } from './core/test-session.service';
 import { BROWSER_LANGUAGES } from './core/i18n/languages';
-import { GOOGLE_CLIENT_ID, SUGGESTIONS_ENABLED } from './core/config';
+import { GOOGLE_CLIENT_ID, SUGGESTIONS_ENABLED, THEORY_ENABLED } from './core/config';
+import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -43,9 +44,11 @@ describe('App header', () => {
           { path: '', component: Blank },
           { path: 'settings', component: Blank },
           { path: 'history', component: Blank },
+          { path: 'theory', component: Blank },
         ]),
         { provide: TestSessionService, useValue: { inProgress } },
         { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+        { provide: THEORY_ENABLED, useValue: true },
       ],
     });
   });
@@ -58,6 +61,28 @@ describe('App header', () => {
     }));
 
   it('links the logo home, «Історія» to /history and «Налаштування» to /settings', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    expect(links(fixture.nativeElement)).toEqual([
+      { href: '/', text: 'Prepround' },
+      { href: '/theory', text: 'Теорія' },
+      { href: '/history', text: 'Історія' },
+      { href: '/settings', text: 'Налаштування' },
+    ]);
+  });
+
+  it('marks «Теорія» as the current page on /theory (PRP-089)', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/theory');
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/theory"]');
+    expect(link?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('has no «Теорія» link when theory is off (PRP-089)', async () => {
+    TestBed.overrideProvider(THEORY_ENABLED, { useValue: false });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
 
@@ -86,7 +111,7 @@ describe('App header', () => {
     expect(link?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('keeps only the logo link home while a test is in progress: no history, no settings, no language switch; all come back after it', async () => {
+  it('keeps only the logo link home while a test is in progress: no theory, no history, no settings, no language switch; all come back after it', async () => {
     inProgress.set(true);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -100,6 +125,7 @@ describe('App header', () => {
     await fixture.whenStable();
     expect(links(page)).toEqual([
       { href: '/', text: 'Prepround' },
+      { href: '/theory', text: 'Теорія' },
       { href: '/history', text: 'Історія' },
       { href: '/settings', text: 'Налаштування' },
     ]);
@@ -176,5 +202,38 @@ describe('App footer', () => {
     await fixture.whenStable();
 
     expect(footerLinks(fixture.nativeElement)).toEqual([{ href: '/privacy', text: 'Конфіденційність' }]);
+  });
+});
+
+// PRP-089: the real routes; with theory off its addresses lead home, with it on they open the lazy pages.
+describe('Theory routes', () => {
+  function configure(enabled: boolean): void {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+        { provide: THEORY_ENABLED, useValue: enabled },
+      ],
+    });
+  }
+
+  it('sends /theory and /theory/:id home when theory is off', async () => {
+    configure(false);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/theory');
+    expect(router.url).toBe('/');
+    await router.navigateByUrl('/theory/dotnet-async#cancellation');
+    expect(router.url).toBe('/');
+  });
+
+  it('opens /theory and /theory/:id when theory is on', async () => {
+    configure(true);
+    const router = TestBed.inject(Router);
+
+    expect(await router.navigateByUrl('/theory')).toBe(true);
+    expect(router.url).toBe('/theory');
+    expect(await router.navigateByUrl('/theory/dotnet-async')).toBe(true);
+    expect(router.url).toBe('/theory/dotnet-async');
   });
 });
