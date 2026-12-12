@@ -76,6 +76,11 @@ const SETUP: TestSetup = {
 };
 
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   catalogCalls = 0;
 
   getCatalog(): Observable<Catalog> {

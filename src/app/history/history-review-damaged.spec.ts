@@ -137,6 +137,12 @@ describe('Review of a damaged history entry (PRP-070)', () => {
   });
 
   afterEach(() => {
+    // `ResultView` asks for the theory list once per language (PRP-090); it is not what these tests check.
+    for (const request of http.match((r) => r.url === `${baseUrl}/theory`)) {
+      if (!request.cancelled) {
+        request.flush({ articles: [] });
+      }
+    }
     http.verify();
     expect(errors.errors).toEqual([]);
     vi.restoreAllMocks();

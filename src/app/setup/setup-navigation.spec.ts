@@ -47,6 +47,11 @@ class RecordingErrorHandler implements ErrorHandler {
 
 /** The catalog in the language of the moment of the request; `hold` keeps the answer until `release()`. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   hold = false;
   readonly requests: TestRequest[] = [];
   private readonly held: { language: LanguageId; reply: Subject<Catalog> }[] = [];

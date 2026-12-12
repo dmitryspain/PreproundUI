@@ -67,6 +67,11 @@ function question(id: string, language: string, updatedAt = BEFORE): ReviewQuest
 
 /** The catalog and the questions of spec 5.7, answered by hand and recorded. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   readonly questionCalls: { ids: readonly string[]; language: string }[] = [];
   readonly entryCalls: number[] = [];
   questions: (ids: readonly string[], language: string) => Observable<ReviewQuestion[]> = (ids, language) =>

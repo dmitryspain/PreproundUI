@@ -14,6 +14,11 @@ import { AppStorage, STORAGE } from '../core/storage';
 
 /** Records every request; `/` renders Setup, so the catalog never arrives instead of hitting the network. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   readonly requests: TestRequest[] = [];
   reply: () => Observable<Test> = () => of(TEST);
 
@@ -454,6 +459,11 @@ const RETAKE_SETUP: TestSetup = {
 
 /** Answers every call with the language on screen at that moment; the catalog waits until the test answers it. */
 class LanguageApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   readonly calls: string[] = [];
   readonly requests: TestRequest[] = [];
   readonly catalogs: Subject<Catalog>[] = [];

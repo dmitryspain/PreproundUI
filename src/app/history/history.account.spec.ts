@@ -32,6 +32,11 @@ class MemoryStorage implements AppStorage {
 
 /** The account endpoints of spec 5.6, answered by hand; the outbox never reaches the server here. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   listCalls = 0;
   readonly entryCalls: number[] = [];
   clearCalls = 0;

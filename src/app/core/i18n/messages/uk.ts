@@ -118,6 +118,7 @@ export const uk = {
   'result.elapsed': 'Витрачений час: {time}',
   'result.topics.title': 'Теми',
   'result.topics.sub': 'Від найслабшої до найсильнішої.',
+  'result.topics.theory': 'Почитати теорію',
   'result.review': 'Розбір',
   'result.onlyMistakes': 'Лише помилки ({n})',
   'result.questionMeta': 'Питання {number} · {topic} · {level}',

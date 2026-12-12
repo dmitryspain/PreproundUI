@@ -17,6 +17,11 @@ import { BROWSER_LANGUAGES } from '../core/i18n/languages';
 
 /** `/` renders Setup during a redirect, so the catalog never arrives instead of hitting the network. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   test: Test = { questions: [] };
 
   getCatalog(): Observable<Catalog> {

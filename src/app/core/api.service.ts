@@ -215,6 +215,7 @@ interface TheoryArticleSummaryDto {
   summary: string;
   levelIds: string[];
   readingMinutes: number;
+  /** With `+00:00` (spec 5); `toTheorySummary` turns it into `Z`. */
   updatedAt: string;
 }
 

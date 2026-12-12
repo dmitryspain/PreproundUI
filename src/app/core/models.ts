@@ -340,7 +340,7 @@ export interface TheoryArticleSummary {
   levelIds: string[];
   /** For the language on screen. */
   readingMinutes: number;
-  /** ISO 8601 in UTC (ends with `Z`, as the rest of the app keeps dates). */
+  /** ISO 8601 in UTC ending with `Z`: the API sends `+00:00` (spec 5), `ApiService` rewrites it like other dates. */
   updatedAt: string;
 }
 

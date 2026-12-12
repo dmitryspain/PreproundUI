@@ -7,10 +7,22 @@ import {
   STRONG_FROM_PERCENT,
   TopicBand,
   WEAK_BELOW_PERCENT,
+  firstArticleByTopic,
   sourceLinks,
   topicBand,
 } from './result-view';
-import { BROWSER_LANGUAGES } from '../core/i18n/languages';
+import { BROWSER_LANGUAGES, LanguageId } from '../core/i18n/languages';
+import { ErrorHandler } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { ApiService } from '../core/api.service';
+import { THEORY_ENABLED } from '../core/config';
+import { AppStorage, STORAGE } from '../core/storage';
+import { I18n } from '../core/i18n/i18n.service';
+import { ApiError, TheoryArticleSummary } from '../core/models';
+
+/** No articles: the view asks for the theory list (PRP-090), these tests do not look at it. */
+const noTheoryApi = { theory: () => of([]) };
 
 const option = (key: number, isCorrect: boolean, text = `o${key}`) => ({ key, text, isCorrect });
 
@@ -74,7 +86,10 @@ describe('ResultView', () => {
   beforeEach(() => {
     // The texts checked here are Ukrainian, and jsdom prefers en-US.
     TestBed.configureTestingModule({
-      providers: [{ provide: BROWSER_LANGUAGES, useValue: ['uk'] }],
+      providers: [
+        { provide: BROWSER_LANGUAGES, useValue: ['uk'] },
+        { provide: ApiService, useValue: noTheoryApi },
+      ],
     });
   });
 
@@ -316,7 +331,10 @@ describe('ResultView', () => {
 describe('ResultView in English', () => {
   it('titles the sources block "Learn more"', async () => {
     TestBed.configureTestingModule({
-      providers: [{ provide: BROWSER_LANGUAGES, useValue: ['en'] }],
+      providers: [
+        { provide: BROWSER_LANGUAGES, useValue: ['en'] },
+        { provide: ApiService, useValue: noTheoryApi },
+      ],
     });
     const fixture = TestBed.createComponent(ResultView);
     fixture.componentRef.setInput(
@@ -396,5 +414,223 @@ describe('topicBand', () => {
     for (const [correct, total, band] of cases) {
       expect(topicBand(correct, total), `${correct}/${total}`).toBe(band);
     }
+  });
+});
+
+function article(id: string, topicId: string, order: number): TheoryArticleSummary {
+  return {
+    id,
+    fieldId: 'f',
+    topicId,
+    order,
+    title: id,
+    summary: '',
+    levelIds: [],
+    readingMinutes: 3,
+    updatedAt: '2026-12-01T00:00:00Z',
+  };
+}
+
+/** The theory list per language; `replies` set by a test can hold an answer back or fail it. */
+class TheoryApi {
+  readonly calls: LanguageId[] = [];
+  lists: Partial<Record<LanguageId, TheoryArticleSummary[]>> = {};
+  reply: ((language: LanguageId) => Observable<TheoryArticleSummary[]>) | null = null;
+
+  constructor(private readonly language: () => LanguageId) {}
+
+  theory(): Observable<TheoryArticleSummary[]> {
+    const language = this.language();
+    this.calls.push(language);
+    return this.reply ? this.reply(language) : of(this.lists[language] ?? []);
+  }
+}
+
+/** Keeps the language picked by a test out of the real localStorage. */
+class MemoryStorage implements AppStorage {
+  private readonly values = new Map<string, unknown>();
+  get<T>(key: string): T | null {
+    return (this.values.get(key) as T | undefined) ?? null;
+  }
+  set(key: string, value: unknown): boolean {
+    this.values.set(key, structuredClone(value));
+    return true;
+  }
+  remove(key: string): void {
+    this.values.delete(key);
+  }
+}
+
+class RecordingErrorHandler implements ErrorHandler {
+  readonly errors: unknown[] = [];
+  handleError(error: unknown): void {
+    this.errors.push(error);
+  }
+}
+
+// PRP-090: "Почитати теорію" under a topic with mistakes leads to its first article in the language on screen.
+describe('ResultView: theory links (PRP-090)', () => {
+  let api: TheoryApi;
+  let errors: RecordingErrorHandler;
+
+  function setup(options: { language?: LanguageId; enabled?: boolean } = {}): void {
+    errors = new RecordingErrorHandler();
+    api = new TheoryApi(() => TestBed.inject(I18n).language());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: BROWSER_LANGUAGES, useValue: [options.language ?? 'uk'] },
+        { provide: ApiService, useValue: api },
+        { provide: ErrorHandler, useValue: errors },
+        { provide: THEORY_ENABLED, useValue: options.enabled ?? true },
+        { provide: STORAGE, useValue: new MemoryStorage() },
+      ],
+    });
+  }
+
+  afterEach(() => expect(errors.errors).toEqual([]));
+
+  async function render(topics: { topicId: string; correct: number; total: number }[]) {
+    const fixture = TestBed.createComponent(ResultView);
+    fixture.componentRef.setInput(
+      'result',
+      model({ topics: topics.map((t) => ({ ...t, title: `Тема ${t.topicId}` })), review: null }),
+    );
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  /** topicId → href of its link, for every topic row. */
+  const links = (root: HTMLElement) =>
+    Object.fromEntries(
+      [...root.querySelectorAll('.topic')].map((row) => [
+        row.querySelector('.topic-title')?.textContent?.replace('Тема ', '').trim(),
+        row.querySelector('a.topic-theory')?.getAttribute('href') ?? null,
+      ]),
+    );
+
+  it('3/5 with articles links to the first by order, labelled "Почитати теорію"; 5/5 with an article and 2/5 without have none', async () => {
+    setup();
+    api.lists.uk = [
+      article('a-second', 'a', 2),
+      article('full-first', 'full', 1),
+      article('a-first', 'a', 1),
+      article('other', 'zzz', 1),
+    ];
+    const fixture = await render([
+      { topicId: 'none', correct: 2, total: 5 },
+      { topicId: 'a', correct: 3, total: 5 },
+      { topicId: 'full', correct: 5, total: 5 },
+    ]);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(links(root)).toEqual({ none: null, a: '/theory/a-first', full: null });
+    expect(root.querySelector('a.topic-theory')?.textContent?.trim()).toBe('Почитати теорію');
+  });
+
+  it('0/3 (all wrong) also gets the link', async () => {
+    setup();
+    api.lists.uk = [article('a-1', 'a', 1)];
+    const fixture = await render([{ topicId: 'a', correct: 0, total: 3 }]);
+
+    expect(links(fixture.nativeElement)).toEqual({ a: '/theory/a-1' });
+  });
+
+  it('English without a translation of the article: no link; with one: "Read the theory"', async () => {
+    setup({ language: 'en' });
+    api.lists.uk = [article('a-1', 'a', 1)];
+    api.lists.en = [article('b-1', 'b', 1)];
+    const fixture = await render([
+      { topicId: 'a', correct: 1, total: 5 },
+      { topicId: 'b', correct: 1, total: 5 },
+    ]);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(api.calls).toEqual(['en']);
+    expect(links(root)).toEqual({ a: null, b: '/theory/b-1' });
+    expect(root.querySelector('a.topic-theory')?.textContent?.trim()).toBe('Read the theory');
+  });
+
+  it('a failed list: no links, no error text, the result shows as usual', async () => {
+    setup();
+    api.reply = () => throwError(() => new ApiError('Теорія недоступна.'));
+    const fixture = await render([{ topicId: 'a', correct: 1, total: 5 }]);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('a.topic-theory')).toBeNull();
+    expect(root.querySelector('[role=alert], .error')).toBeNull();
+    expect(root.textContent).not.toContain('Теорія недоступна');
+    expect(root.querySelectorAll('.topic')).toHaveLength(1);
+    expect(root.querySelector('.percent')?.textContent?.trim()).toBe('50%');
+  });
+
+  it('THEORY_ENABLED=false: no request and no links', async () => {
+    setup({ enabled: false });
+    api.lists.uk = [article('a-1', 'a', 1)];
+    const fixture = await render([{ topicId: 'a', correct: 1, total: 5 }]);
+
+    expect(api.calls).toEqual([]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.topic-theory')).toBeNull();
+  });
+
+  it('asks once per language: many topics and a second result send nothing more; a switch asks the new language once', async () => {
+    setup();
+    api.lists.uk = [article('a-1', 'a', 1), article('b-1', 'b', 1)];
+    api.lists.en = [article('a-en', 'a', 1)];
+    const first = await render([
+      { topicId: 'a', correct: 1, total: 5 },
+      { topicId: 'b', correct: 1, total: 5 },
+      { topicId: 'c', correct: 1, total: 5 },
+    ]);
+    const second = await render([{ topicId: 'b', correct: 0, total: 2 }]);
+    expect(api.calls).toEqual(['uk']);
+    expect(links(second.nativeElement)).toEqual({ b: '/theory/b-1' });
+
+    const i18n = TestBed.inject(I18n);
+    i18n.setLanguage('en');
+    await first.whenStable();
+    await second.whenStable();
+    expect(api.calls).toEqual(['uk', 'en']);
+    expect(links(first.nativeElement)).toEqual({ a: '/theory/a-en', b: null, c: null });
+
+    i18n.setLanguage('uk');
+    await first.whenStable();
+    await second.whenStable();
+    expect(api.calls).toEqual(['uk', 'en']);
+    expect(links(first.nativeElement)).toEqual({ a: '/theory/a-1', b: '/theory/b-1', c: null });
+  });
+
+  it('while the list of the new language is on its way, the old one gives no links', async () => {
+    setup();
+    api.lists.uk = [article('a-1', 'a', 1)];
+    const fixture = await render([{ topicId: 'a', correct: 1, total: 5 }]);
+    expect(links(fixture.nativeElement)).toEqual({ a: '/theory/a-1' });
+
+    const pending = new Subject<TheoryArticleSummary[]>();
+    api.reply = () => pending;
+    TestBed.inject(I18n).setLanguage('en');
+    await fixture.whenStable();
+    expect(links(fixture.nativeElement)).toEqual({ a: null });
+
+    pending.next([article('a-en', 'a', 1)]);
+    pending.complete();
+    await fixture.whenStable();
+    expect(links(fixture.nativeElement)).toEqual({ a: '/theory/a-en' });
+  });
+});
+
+describe('firstArticleByTopic', () => {
+  it('picks the smallest order per topic, whatever the list order', () => {
+    const map = firstArticleByTopic([
+      article('a-3', 'a', 3),
+      article('b-1', 'b', 1),
+      article('a-1', 'a', 1),
+      article('a-2', 'a', 2),
+    ]);
+    expect(Object.fromEntries(map)).toEqual({ a: 'a-1', b: 'b-1' });
+  });
+
+  it('is empty for no articles', () => {
+    expect(firstArticleByTopic([]).size).toBe(0);
   });
 });

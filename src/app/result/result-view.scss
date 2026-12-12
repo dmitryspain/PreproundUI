@@ -67,9 +67,16 @@
     --fill: var(--pos);
   }
 
-  .progress {
+  .progress,
+  .topic-theory {
     grid-column: 1 / -1;
   }
+}
+
+.topic-theory {
+  justify-self: start;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
 .topic-title {

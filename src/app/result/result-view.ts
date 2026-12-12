@@ -1,7 +1,10 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { THEORY_ENABLED } from '../core/config';
 import { formatDuration } from '../core/format';
 import { TPipe } from '../core/i18n/pipes';
-import { Question, Score } from '../core/models';
+import { Question, Score, TheoryArticleSummary } from '../core/models';
+import { TheoryService } from '../core/theory.service';
 import { ContentTextPipe } from '../shared/content-text.pipe';
 import { SourceLinks } from '../shared/source-links/source-links';
 
@@ -20,6 +23,23 @@ export function topicBand(correct: number, total: number): TopicBand {
     return 'low';
   }
   return correct * 100 < total * STRONG_FROM_PERCENT ? 'mid' : 'high';
+}
+
+/**
+ * The article to read for each topic that has one: the first by `order`. Topic ids are matched alone, as the
+ * result carries no field.
+ */
+export function firstArticleByTopic(
+  articles: readonly TheoryArticleSummary[],
+): ReadonlyMap<string, string> {
+  const first = new Map<string, TheoryArticleSummary>();
+  for (const article of articles) {
+    const kept = first.get(article.topicId);
+    if (kept === undefined || article.order < kept.order) {
+      first.set(article.topicId, article);
+    }
+  }
+  return new Map(Array.from(first, ([topicId, article]) => [topicId, article.id]));
 }
 
 /** One row of the topic breakdown, with the catalog title of the topic. */
@@ -62,13 +82,34 @@ export interface ResultViewModel {
  * Content between the topics and the review (the page's buttons) is projected, so it stays above a long review.
  */
 @Component({
-  imports: [ContentTextPipe, SourceLinks, TPipe],
+  imports: [ContentTextPipe, RouterLink, SourceLinks, TPipe],
   selector: 'app-result-view',
   styleUrl: './result-view.scss',
   templateUrl: './result-view.html',
 })
 export class ResultView {
   readonly result = input.required<ResultViewModel>();
+
+  private readonly theoryEnabled = inject(THEORY_ENABLED);
+  private readonly theory = inject(TheoryService);
+
+  constructor() {
+    // The service keeps each language's list, so another result in the same language sends nothing.
+    if (this.theoryEnabled) {
+      this.theory.use();
+    }
+  }
+
+  /**
+   * Article id by topic id. Empty with theory off, before the list comes, after a failed load (the result
+   * says nothing of it) and while the list of another language is still on screen.
+   */
+  private readonly theoryByTopic = computed((): ReadonlyMap<string, string> => {
+    const articles = this.theory.articles();
+    return !this.theoryEnabled || this.theory.loading() || articles === null
+      ? new Map()
+      : firstArticleByTopic(articles);
+  });
 
   protected readonly onlyMistakes = signal(false);
 
@@ -96,6 +137,11 @@ export class ResultView {
   /** Width of the topic bar, in percent. */
   protected share(topic: TopicResultView): number {
     return topic.total === 0 ? 0 : Math.round((topic.correct * 100) / topic.total);
+  }
+
+  /** The article to read for a topic with mistakes, if the topic has one in the language on screen. */
+  protected theoryFor(topic: TopicResultView): string | null {
+    return topic.correct < topic.total ? (this.theoryByTopic().get(topic.topicId) ?? null) : null;
   }
 
   /** Colour band of the topic bar: weak topics show at a glance. */

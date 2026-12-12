@@ -65,6 +65,11 @@ function field(topics: Topic[]): Field {
 
 /** The catalog is set per test; `null` keeps it loading. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   catalog: Observable<Catalog> = of({
     fields: [field([topic('a', { junior: 2, middle: 8, senior: 2 }), topic('b', { middle: 6 })])],
   });

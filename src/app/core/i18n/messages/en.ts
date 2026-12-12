@@ -114,6 +114,7 @@ export const en: Record<MessageKey, Message> = {
   'result.elapsed': 'Time spent: {time}',
   'result.topics.title': 'Topics',
   'result.topics.sub': 'From the weakest to the strongest.',
+  'result.topics.theory': 'Read the theory',
   'result.review': 'Review',
   'result.onlyMistakes': 'Only mistakes ({n})',
   'result.questionMeta': 'Question {number} · {topic} · {level}',

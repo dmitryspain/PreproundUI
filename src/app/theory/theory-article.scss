@@ -81,18 +81,25 @@
 }
 
 .section-head {
+  // Fixed, so a section opened by its anchor can leave room for the level pill above the title.
+  --level-pill-h: calc(var(--fs-xs) * 1.6 + 4px);
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-2);
 }
 
+.level {
+  height: var(--level-pill-h);
+}
+
 .section-title {
   color: var(--ink);
   font-size: var(--fs-lg);
   overflow-wrap: anywhere;
-  // A section opened by its anchor stops below the sticky header.
-  scroll-margin-top: calc(var(--header-h) + var(--sp-4));
+  // A section opened by its anchor stops below the sticky header, with its level pill in view.
+  scroll-margin-top: calc(var(--header-h) + var(--sp-4) + var(--level-pill-h) + var(--sp-2));
 }
 
 .block-heading,

@@ -29,6 +29,11 @@
         <span class="progress" aria-hidden="true">
           <span class="progress-fill" [style.width.%]="share(topic)"></span>
         </span>
+        @if (theoryFor(topic); as articleId) {
+          <a class="topic-theory" [routerLink]="['/theory', articleId]">{{
+            'result.topics.theory' | t
+          }}</a>
+        }
       </li>
     }
   </ul>

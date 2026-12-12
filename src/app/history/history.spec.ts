@@ -39,6 +39,11 @@ class RecordingErrorHandler implements ErrorHandler {
 
 /** The catalog in the language on screen; only topic titles matter here. */
 class FakeApi {
+  /** No theory articles: `ResultView` asks for the list (PRP-090), and no topic gets a link here. */
+  theory(): Observable<never[]> {
+    return of([]);
+  }
+
   constructor(private readonly language: () => string) {}
 
   getCatalog(): Observable<Catalog> {
